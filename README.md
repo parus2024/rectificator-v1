@@ -6,7 +6,8 @@
     <img alt="Static Badge" src="https://img.shields.io/badge/esphome min version-2026.9.1-red">
     <img alt="Static Badge" src="https://img.shields.io/badge/license-GNU GPLv3-orange">
 </p>
-
+![ESPHome](https://img.shields.io/badge/ESPHome-compatible-brightgreen?logo=esphome&logoColor=white)
+![Home Assistant](https://img.shields.io/badge/Home%20Assistant-integrated-blue?logo=home-assistant&logoColor=white)
 # Rectificator V1 — умный контроллер ректификационной колонны на ESPHome
 
 Автоматизированный контроллер для **ректификации и дистилляции** спирта-сырца и браги на базе ESP32 и ESPHome.
@@ -32,7 +33,7 @@
 
 ---
 
-## 🧰 Аппаратная часть
+##  Аппаратная часть
 
 ### Основные компоненты
 
@@ -99,7 +100,7 @@
 | **Меню** | Настройки: переключатели, пороги температур, громкость |
 | **Тревога (вода/пар)** | Мигающая иконка, крупный текст |
 | **Финиш** | Поздравление с окончанием ректификации |
-| **Заставка** | «ЭТИЛ ЯД» + часы, включается при бездействии |
+| **Заставка** | часы, включается при бездействии |
 
 ### Управление энкодером
 
@@ -153,13 +154,14 @@ api_encryption_key: "base64-ключ"  # также используется д�
 - [yaml файл прошивки](rectificator_v1.yaml)
 - [внешний вид](images/rectificator-v1.jpg)
 - [внешний вид1](images/rectificator-v1_1.jpg)
+- Графики процессов [t -бак, флегма, пар](images/process.png)     [t -бак, старт-стоп](images/t_cub_start_stop.png)
 - [Схема соединений](images/shema-rectificator-v1.jpg)
-- [голосовые уведомления](mp3/)
-- 1) Обзор, принцип работы [Видео#1 YOUTUBE](https://youtu.be/_ipA28gBc1g) [Видео#1 RuTube](https://rutube.ru/video/26dd9c33cbbcfdeaafcb751230655977/)
-- 2. Автоматизация, меню, экран. [Видео#2 YOUTUBE](https://youtu.be/Y4gh9lh1fmk) [Видео#2 RuTube](https://rutube.ru/video/1f48535604088356ebf7dae375a216cf/)
-- 3. Интеграция c Home Assistant. Уведомления. [Видео#3 YOUTUBE](https://youtu.be/lsnjX1Ouhlc)
+- [Голосовые уведомления (файлы)](mp3/)
+- 1) Обзор, принцип работы [Видео#1 YOUTUBE](https://youtu.be/_ipA28gBc1g)     [Видео#1 RuTube](https://rutube.ru/video/26dd9c33cbbcfdeaafcb751230655977/)
+- 2. Автоматизация, меню, экран. [Видео#2 YOUTUBE](https://youtu.be/Y4gh9lh1fmk)     [Видео#2 RuTube](https://rutube.ru/video/1f48535604088356ebf7dae375a216cf/)
+- 3. Интеграция c Home Assistant. Уведомления. [Видео#3 YOUTUBE](https://youtu.be/lsnjX1Ouhlc)    
 [Видео#3 RuTube](https://rutube.ru/video/898e5b7e067826f1346b101db819eb72/)
-- 4) Ректификатор  Parus-V2. Серво управление отбором. Любые фантазии контроля и управления. ESPHome + Home Assistant . Автоматизация, сенсорный экран. [Видео#4 YOUTUBE](https://youtu.be/_W6nbvIzAo4) [Видео#4 RuTube](https://rutube.ru/video/d52fc9e26a97fb001dd972aaeec400fc/)
+- 4) Ректификатор  Parus-V2. Серво управление отбором. Любые фантазии контроля и управления. ESPHome + Home Assistant . Автоматизация, сенсорный экран. [Видео#4 YOUTUBE](https://youtu.be/_W6nbvIzAo4)     [Видео#4 RuTube](https://rutube.ru/video/d52fc9e26a97fb001dd972aaeec400fc/)
 
 ##  Дополнительные источники информации
 
