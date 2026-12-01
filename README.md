@@ -6,11 +6,16 @@
     <img alt="Static Badge" src="https://img.shields.io/badge/esphome min version-2026.9.1-red">
     <img alt="Static Badge" src="https://img.shields.io/badge/license-GNU GPLv3-orange">
 </p>
-![ESPHome](https://img.shields.io/badge/ESPHome-compatible-brightgreen?logo=esphome&logoColor=white)
-![Home Assistant](https://img.shields.io/badge/Home%20Assistant-integrated-blue?logo=home-assistant&logoColor=white)
 
-[![ESPHome](https://img.shields.io/badge/ESPHome-compatible-brightgreen?logo=esphome&logoColor=white)](https://esphome.io/)
-[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-integrated-blue?logo=home-assistant&logoColor=white)](https://www.home-assistant.io/)
+<p align="center">
+  <img src="images/esphome-icon.png" alt="ESPHome Logo" width="70">
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="images/ha-icon.png" alt="Home Assistant Logo" width="70">
+</p>
+
+<p align="center">
+  <img src="images/rectificator-v1.jpg" alt="Внешний вид" width="500">
+</p>
 
 # Rectificator V1 — умный контроллер ректификационной колонны на ESPHome
 
