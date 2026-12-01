@@ -1,10 +1,12 @@
 ![ESPHome Logo](images/esphome-icon.png) ![Home Assistant Logo](images/ha-icon.png)
-![внешний вид](images/soil_moisture.jpg)
+![внешний вид](images/rectificator-v1.jpg)
 <p align="center">
     <img alt="Static Badge" src="https://img.shields.io/badge/made%20by-ParusSmartHome-blue">
     <img alt="Static Badge" src="https://img.shields.io/badge/version-v2.0%20Beta-green">
     <img alt="Static Badge" src="https://img.shields.io/badge/esphome min version-2026.9.1-red">
+    <img alt="Static Badge" src="https://img.shields.io/badge/license-GNU GPLv3-orange">
 </p>
+
 # Rectificator V1 — умный контроллер ректификационной колонны на ESPHome
 
 Автоматизированный контроллер для **ректификации и дистилляции** спирта-сырца и браги на базе ESP32 и ESPHome.
@@ -45,7 +47,7 @@
 | **DFPlayer Mini** | MP3-озвучка |
 | **Энкодер + кнопка** | Интерфейс |
 | **Клапаны отбора** | Головы/Тело/Хвосты |
-| **Датчик ёмкости голов** |
+| **Датчик ёмкости голов** | XKC-25v |
 | **Кулер + насос** | Охлаждение |
 | **Зуммер RTTTL** | Звук |
 
@@ -110,11 +112,11 @@
 ---
 
 ## 🔐 Настройки
-
+```
 wifi_ssid: "Ваша сеть"
 wifi_password: "Ваш пароль"
 api_encryption_key: "base64-ключ"  # также используется для шифрования OTA в новых версиях ESPHome
-# ota_password: "пароль OTA"       # только если используете устаревший формат OTA
+```
 Проверьте substitutions.txt — пин и адреса DS18B20 (0xd7..., 0x6f..., 0xc0..., 0x63...) уникальны для каждого экземпляра. Свои адреса узнайте через лог ESPHome (Found sensor 0x...).
 
 ## ⚙️ Настройка параметров
@@ -143,24 +145,30 @@ api_encryption_key: "base64-ключ"  # также используется д�
 
 ## 🔧 Технические детали
 
-- **Регуляторы:** адаптивный шаговый регулятор мощности тена (коэффициенты 0.1 и 0.025, ограничение шага ±5%/±0.5%, deadband 0.5%); аналогичный регулятор для оборотов кулера
+- **Регуляторы:** адаптивный шаговый регулятор мощности тена; аналогичный регулятор для оборотов кулера
 - **Память:** `globals` для `golovy_state`, NVS для всех `number`-сущностей
 - **Безопасность:** аварийные защиты по пару/воде/кубу, отключение клапанов при выключении
 
 ## 📊 Скриншоты и Видео
 - [yaml файл прошивки](rectificator_v1.yaml)
 - [внешний вид](images/rectificator-v1.jpg)
-- [Схема соединений](images/rectificator-v1.jpg)
+- [внешний вид1](images/rectificator-v1_1.jpg)
+- [Схема соединений](images/shema-rectificator-v1.jpg)
 - [голосовые уведомления](mp3/)
-- 1. Обзор, принцип работы [Видео#1 YOUTUBE](https://youtu.be/_ipA28gBc1g) [Видео#1 RuTube](https://rutube.ru/video/26dd9c33cbbcfdeaafcb751230655977/)
+- 1) Обзор, принцип работы [Видео#1 YOUTUBE](https://youtu.be/_ipA28gBc1g) [Видео#1 RuTube](https://rutube.ru/video/26dd9c33cbbcfdeaafcb751230655977/)
 - 2. Автоматизация, меню, экран. [Видео#2 YOUTUBE](https://youtu.be/Y4gh9lh1fmk) [Видео#2 RuTube](https://rutube.ru/video/1f48535604088356ebf7dae375a216cf/)
 - 3. Интеграция c Home Assistant. Уведомления. [Видео#3 YOUTUBE](https://youtu.be/lsnjX1Ouhlc)
 [Видео#3 RuTube](https://rutube.ru/video/898e5b7e067826f1346b101db819eb72/)
+- 4) Ректификатор  Parus-V2. Серво управление отбором. Любые фантазии контроля и управления. ESPHome + Home Assistant . Автоматизация, сенсорный экран. [Видео#4 YOUTUBE](https://youtu.be/_W6nbvIzAo4) [Видео#4 RuTube](https://rutube.ru/video/d52fc9e26a97fb001dd972aaeec400fc/)
 
 ##  Дополнительные источники информации
 
-[Телеграм канал](https://t.me/parus_smart)
-Макс канал https://max.ru/channel_parus_smart
+- [Телеграм канал](https://t.me/parus_smart)
+- [Макс канал](https://max.ru/channel_parus_smart)
+
+## 📄 Лицензия
+
+Этот проект распространяется под лицензией GNU GPLv3.
 
 ## 🙏 Благодарности
 
