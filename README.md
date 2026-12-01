@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="images/rectificator-v1.jpg" alt="Внешний вид" width="500">
+  <img src="images/rectificator-v1.jpg" alt="Внешний вид" width="400">
   &nbsp;
   <img src="images/rectificator-v1-ha.jpg" alt="Cкриншот приложения НА" width="400">
 </p>
