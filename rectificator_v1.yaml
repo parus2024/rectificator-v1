@@ -1,0 +1,2225 @@
+substitutions:
+  name: rectificator-v1
+  friendly_name: Rectificator V1
+  friendly_name_short: rectificator_v1
+
+  device_ip: 192.168.0.138
+  version: "01.12.2026"
+  reboot_timeout: 0s
+
+  rgb_pin: GPIO48
+  pzem_rx_pin: GPIO3
+  pzem_tx_pin: GPIO1
+  df_tx_pin: GPIO17
+  df_rx_pin: GPIO16
+  cs_pin: GPIO27
+  dc_pin: GPIO14
+  reset_pin: GPIO4
+  clk_pin: GPIO18 # (sck) 
+  miso_pin: GPIO19 # TFT(MISO)
+  mosi_pin: GPIO23 # TFT(MOSI)
+  backlight_pin: GPIO5 # LED яркость дисплея
+  kuler_pin: GPIO12 # (1,2 - 220в, 3 минус, 4 -плюс12в)
+  one_wire_pin: GPIO15 # термометры DS18B20 (1-минус, 2 плюс 3,3в, 3- выход)
+  sda_pin: GPIO21
+  scl_pin: GPIO22
+  rtttl_pin: GPIO0
+  dimmer_gate_pin: GPIO32
+  zero_cross_pin: GPIO33
+  golovy_sensor_pin: GPIO35 # вход датчик емкость для голов xkc-y25-v
+  switch_golovy_pin: GPIO25 # Выход клапана отбора голов
+  switch_telo_pin: GPIO13 # Выход клапана отбора тела
+  switch_hvost_pin: GPIO26 # Выход клапана отбора хвостов
+  switch_dfplayer_pin: GPIO2
+  cooling_pin: GPIO2 # насос воды
+  encoder_button_pin: GPIO39
+  encoder_pin_a: GPIO34
+  encoder_pin_b: GPIO36
+
+  temperature_cub_address: 0xd70000005244df28
+  temperature_flegma_address: 0x6f01212f0c4c6b28
+  temperature_water_address: 0xc03c01f096148528
+  temperature_par_address: 0x6301212ed0325228
+
+<<: !include attach/common/esp/wroom32_chip3_1.yaml
+<<: !include attach/common/logger/debug_component_error.yaml
+<<: !include attach/common/api.yaml
+<<: !include attach/common/ota.yaml
+<<: !include attach/common/wifi.yaml
+<<: !include attach/common/web/web_server3.yaml
+packages:
+  common: !include attach/packages/standart.yaml
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  name_add_mac_suffix: false
+  project:
+    name: esphome.${friendly_name}
+    version: '11.11.2025'
+  on_boot:
+    - priority: 400.0
+      then:
+        - if:
+            condition:
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 1
+            else:
+              - rtttl.play: 'EinKlein:d=32,o=5,b=63:8g#,d#.,8g#,d#.,g#.,d#.,g#.,c.6,8d#.6,8c#6,a#.,8c#6,a#.,c#.6,a#.,g.,a#.,8d#.'
+        - binary_sensor.template.publish:
+            id: golovy_full
+            state: OFF
+        - binary_sensor.template.publish:
+            id: hvost_temp
+            state: OFF
+globals:
+  - id: golovy_state
+    type: bool
+    restore_value: yes
+    initial_value: 'false'
+
+dfplayer:
+  uart_id: uart_df
+
+uart:
+  - id: pzem_uart
+    rx_pin: ${pzem_rx_pin}
+    tx_pin: ${pzem_tx_pin}
+    baud_rate: 9600
+    stop_bits: 1
+
+  - id: uart_df
+    baud_rate: 9600
+    tx_pin: ${df_tx_pin}
+    rx_pin: ${df_rx_pin}
+  
+time:
+  - platform: sntp
+    id: esptime
+    timezone: Europe/Moscow
+    servers:
+     - ntp0.ntp-servers.net
+     - 0.ru.pool.ntp.org
+     - 2.pool.ntp.org
+
+color:
+  - id: my_black
+    red: 0%
+    green: 0%
+    blue: 0%
+  - id: my_red
+    red: 100%
+    green: 0%
+    blue: 0%
+  - id: my_orange
+    red: 100%
+    green: 60%
+    blue: 0%
+  - id: my_yellow
+    red: 100%
+    green: 100%
+    blue: 0%
+  - id: my_green
+    red: 0%
+    green: 100%
+    blue: 0%
+  - id: my_blue
+    red: 50%
+    green: 50%
+    blue: 100%
+  - id: my_blue1
+    red: 0%
+    green: 0%
+    blue: 100%
+  - id: my_gray
+    red: 50%
+    green: 50%
+    blue: 50%
+  - id: my_siren
+    red: 100%
+    green: 50%
+    blue: 100%
+  - id: my_cyan
+    hex: 00FFFF
+  - id: my_magenta
+    hex: FF00FF
+  - id: my_green_yellow
+    hex: ADFF2F
+  - id: my_orange_red
+    hex: FF4500
+  - id: my_aquamarine
+    hex: 7FFFD4
+  - id: image_color_off
+    red: 0
+    green: 0
+    blue: 0
+
+font:
+  - file: "fonts/arial.ttf"
+    id: arial_80
+    size: 80
+    glyphs: |-
+      a0123456789 :
+  - file: "fonts/arial.ttf"
+    id: arial_48
+    size: 48
+    glyphs: |-
+      ~*<>!"%()+=,-_.:°0123456789АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЬЫЪЭЮЯABCDEFGHIJKLMNOPQRSTUVWXYZ абвгдеёжзийклмнопрстуфхцчшщьыъэюяabcdefghijklmnopqrstuvwxyz'/
+  - file: "fonts/arial.ttf"
+    id: arial_36
+    size: 36
+    glyphs: |-
+      ~*<>!"%()+=,-_.:°0123456789АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЬЫЪЭЮЯABCDEFGHIJKLMNOPQRSTUVWXYZ абвгдеёжзийклмнопрстуфхцчшщьыъэюяabcdefghijklmnopqrstuvwxyz'/
+  - file: "fonts/arial.ttf"
+    id: arial_28
+    size: 28
+  - file: "fonts/arial.ttf"
+    id: arial_24
+    size: 24
+    glyphs: |-
+      ~*<>!"%()+=,-_.:°0123456789АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЬЫЪЭЮЯABCDEFGHIJKLMNOPQRSTUVWXYZ абвгдеёжзийклмнопрстуфхцчшщьыъэюяabcdefghijklmnopqrstuvwxyz'/
+  - file: "fonts/arial_bold.ttf"
+    id: arial_bold_24
+    size: 24
+    glyphs: |-
+      СТОП
+  - file: "fonts/arial.ttf"
+    id: arial_14
+    size: 14
+    glyphs: |-
+      ~*<>!"%()+=,-_.:°0123456789АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЬЫЪЭЮЯABCDEFGHIJKLMNOPQRSTUVWXYZ абвгдеёжзийклмнопрстуфхцчшщьыъэюяabcdefghijklmnopqrstuvwxyz'/
+  - file: "fonts/arial.ttf"
+    id: arial_18
+    size: 18
+    glyphs: |-
+      ~*<>!"%()+=,-_.:°0123456789АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЬЫЪЭЮЯABCDEFGHIJKLMNOPQRSTUVWXYZ абвгдеёжзийклмнопрстуфхцчшщьыъэюяabcdefghijklmnopqrstuvwxyz'/
+  - file: "fonts/arial.ttf"
+    id: arial_20
+    size: 20
+    glyphs: |-
+      ~*<>!"%()+=,-_.:°0123456789АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЬЫЪЭЮЯABCDEFGHIJKLMNOPQRSTUVWXYZ абвгдеёжзийклмнопрстуфхцчшщьыъэюяabcdefghijklmnopqrstuvwxyz'/
+image:
+  - platform: file
+    file: image/toxin100.png
+    id: toxin100
+    type: BINARY
+  - platform: file
+    file: image/alarm200.png
+    id: alarm200
+    type: BINARY
+    transparency: chroma_key
+  - platform: file
+    file: image/spektr240_10.png
+    id: spektr240_10
+    type: RGB
+  - platform: file
+    file: image/parus.png
+    id: parus
+    type: RGB
+  - platform: file
+    file: image/ok100.png
+    id: ok100
+    type: BINARY
+
+spi:
+  clk_pin: ${clk_pin}
+  mosi_pin: ${mosi_pin}
+  miso_pin: ${miso_pin}
+
+display:
+  - platform: mipi_spi
+    model: ST7789V
+    cs_pin: ${cs_pin}
+    dc_pin: ${dc_pin}
+    reset_pin: ${reset_pin}
+    invert_colors: false
+    id: my_display
+    color_depth: 8
+    rotation: 270
+#    dimensions:
+#      height: 240
+#      width: 320
+#      offset_height: 0
+#      offset_width: 0
+#    transform:
+#      swap_xy: false
+#      mirror_x: false
+#      mirror_y: true
+    pages:
+      - id: main_page 
+        lambda: |-
+          float start_stop_temp = id(temp_start_stop).state;
+          float start_temp = id(start).state;
+          float stop_temp = id(stop).state;
+          auto black = Color(0, 0, 0);
+          auto red = Color(255, 0, 0);
+          auto yellow = Color(255, 255, 0);
+          auto orange = Color(255, 150, 0);
+          auto green = Color(0, 255, 0);
+          auto blue = Color(0, 0, 255);
+          auto blue1 = Color(120, 120, 255);
+          auto white = Color(255, 255, 255);
+          auto siren = Color(255, 128, 255);
+          int seconds = static_cast<int>(id(uptime_sensor).get_raw_state());
+          // int days = seconds / (24 * 3600);
+          // seconds = seconds % (24 * 3600);
+          int hours = seconds / 3600;
+          seconds = seconds % 3600;
+          int minutes = seconds / 60;
+          seconds = seconds % 60;
+          // Создаем строку для отображения
+          String time_str = "";
+          // if (days > 0) time_str += String(days) + "d ";
+          // if (hours > 0) time_str += String(hours) + "h ";
+          //  if (minutes > 0) time_str += String(minutes) + "m ";
+          // time_str += String(seconds) + "s";
+          time_str += String(hours) + "ч" + String(minutes) + "мин ";
+          it.line(108, 22, 108, 42, orange); // вертикальная линия 1
+          it.line(155, 42, 155, (it.get_height() /3+24), orange); // вертикальная линия 2
+          it.line(241, 22, 241, (it.get_height() /2+25), orange); // вертикальная линия 3
+          it.line(147, (it.get_height() /2 + 25), 147, it.get_height(), orange); // вертикальная линия 4
+          it.line(0, 22, it.get_width(), 22, my_orange);
+          it.line(0, 42, it.get_width(), 42, my_orange); 
+          it.line(0, 64, 155, 64, my_orange);
+          it.line(0, 83, 155, 83, my_orange);  
+          it.line(0, (it.get_height() /3+24), it.get_width(), (it.get_height() /3+24), orange);
+          it.line(0, (it.get_height() /2 + 25), it.get_width(), (it.get_height() /2 + 25), orange);
+          it.line(0, 192, it.get_width(), 192, my_orange);
+          it.line(155, 70, 241, 70, my_orange);
+          it.rectangle(0,  0, it.get_width(), it.get_height(), id(my_orange)); // рамка по периметру
+          it.strftime(210, 12, id(arial_14), id(my_green), TextAlign::CENTER, "%Y-%m-%d", id(esptime).now());
+          it.strftime(280, 12, id(arial_14), id(my_green), TextAlign::CENTER, "%H:%M:%S", id(esptime).now());
+          if (id(atm_pressure).has_state()) {it.printf(5, 24, id(arial_14), id(my_green), TextAlign::TOP_LEFT, "%.0f ММ.РТ.СТ.", id(atm_pressure).state); }
+          it.printf(110, 25, id(arial_14), id(my_green), TextAlign::TOP_LEFT, "СПИРТ КУБ");
+          if (id(temp_tank).state > 78) {
+          it.printf(202, 24, id(arial_14), id(my_yellow), TextAlign::TOP_LEFT, "%.1f°", id(spiritus).state); }
+          else {it.print(202, 24, id(arial_14), id(my_yellow), TextAlign::TOP_LEFT, "00");}
+          it.print(5, 144, id(arial_24), id(my_green), TextAlign::TOP_LEFT, "КУБ");
+          it.printf(4, 167, id(arial_20), id(my_yellow), "%.1f°", id(tank_stop).state); // установка температуры отключения куба
+          it.printf(44, 175, id(arial_14), id(my_yellow), "%.0f°", id(tank_hvost).state); // установка температуры отбора хвостов
+          if (id(temp_tank).has_state()) {it.printf(61, 147, id(arial_36), id(my_blue), "%.1f°", id(temp_tank).state); }
+          it.print(5, 192, id(arial_24), id(my_green), TextAlign::TOP_LEFT, "ПАР");
+          it.printf(4, 215, id(arial_20), id(my_yellow), "%.1f°", id(vapor_alert).state); // установка температуры пара
+          if (id(temp_vapor).has_state()) {it.printf(61, 200, id(arial_36), id(my_blue), "%.1f°", id(temp_vapor).state); }
+          it.print(155, 144, id(arial_24), id(my_green), TextAlign::TOP_LEFT, "ВОДА");
+          it.printf(150, 167, id(arial_20), id(my_yellow), "%.1f°", id(water_work).state); // установка температуры воды для ректификации
+          it.printf(192, 174, id(arial_18), id(my_yellow), "%.1f°", id(water_alert).state); // установка температуры воды для аварийного отключения
+          if (id(temp_water).has_state()) {it.printf(232, 147, id(arial_36), my_blue, "%.1f°", id(temp_water).state); }
+          it.print(155, 194, id(arial_18), id(my_green), TextAlign::TOP_LEFT, "ФЛЕГМА");
+          it.printf(155, 215, id(arial_20), id(my_yellow), "%.1f°", id(flegma).state); // установка температуры флегмы для старта
+          if (id(temp_flegma).has_state()) {it.printf(232, 200, id(arial_36), my_blue, "%.1f°", id(temp_flegma).state); }
+          // режим спирт/брага
+          if (!id(cc_braga).state) {
+          it.printf(245, 20, id(arial_20), id(my_green), TextAlign::TOP_LEFT, "СПИРТ");
+          }
+          else {
+          it.printf(245, 20, id(arial_20), id(my_green), TextAlign::TOP_LEFT, "БРАГА");
+          }
+          // показания напряжения
+          if (id(voltage).has_state()) {it.printf(245, 41, id(arial_18), siren, " %.0f V", id(voltage).state); }
+          // показания мощности
+          if (id(dimmer).current_values.is_on() && id(dimmer).current_values.get_brightness() > 0.8) {
+          static int i = 0;
+          i++;
+          if ((i % 2) == 0)   
+          it.printf(236, 56, id(arial_28), siren, " %.0fw", id(power).state);
+          } else {
+              if (id(dimmer).current_values.is_on() && id(dimmer).current_values.get_brightness() < 0.8) {
+                  it.printf(236, 56, id(arial_28), siren, " %.0fw", id(power).state);
+              } else {
+                  it.printf(236, 56, id(arial_28), my_gray, " %.0fw", id(power).state);
+              }
+          }
+          // установка мощности и авто\ручной мощности (id(autopower).state) = (id(autopower).state == true)
+          if (id(autopower).state) {
+          it.printf(248, 84, id(arial_20), id(my_yellow), "A %.0fw", id(power_number).state); 
+          } else {
+              it.printf(248, 84, id(arial_20), id(my_yellow), "P %.0fw", id(power_number).state);
+          }
+          it.print(5, 5, id(arial_14), id(my_yellow), TextAlign::TOP_LEFT, "Parus RECTIFICATOR V1");
+
+          // отбор голов 
+          if (id(on_off).state && !id(golovy_full).state && id(golova_on_off).state && id(work_pause).state && (id(temp_water).state >= id(water_work).state - 3) && (id(temp_flegma).state > id(flegma).state)) {
+          static int i = 0;
+          i++;
+          if ((i % 2) == 0)   
+          it.print(30, 42, id(arial_20), id(my_red), TextAlign::TOP_LEFT, "ПАУЗА");
+          } else {
+              if (id(on_off).state && !id(golovy_full).state && id(golova_on_off).state && !id(work_pause).state && (id(temp_water).state >= id(water_work).state - 3) && (id(temp_flegma).state > id(flegma).state)) {
+                  it.print(3, 42, id(arial_20), id(my_green), TextAlign::TOP_LEFT, "ОТБОР ГОЛОВ");
+              } else {
+                  if (!id(golova_on_off).state) {
+                      it.print(3, 42, id(arial_20), id(my_red), TextAlign::TOP_LEFT, "ОТМЕНЕНО");
+                  } else {
+                      if (id(on_off).state && id(golovy_full).state && id(golova_on_off).state && (id(temp_water).state >= id(water_work).state - 3) && (id(temp_flegma).state > id(flegma).state)) {
+                          it.print(3, 42, id(arial_20), id(my_red), TextAlign::TOP_LEFT, "ЗАКОНЧЕНО");
+                      } else {
+                          it.print(3, 42, id(arial_20), id(my_gray), TextAlign::TOP_LEFT, "ОТБОР ГОЛОВ");
+                      }
+                  }
+              }    
+          }
+          // отбор тела
+          if (id(rectification).state && id(work_pause).state) {
+          static int i = 0;
+          i++;
+          if ((i % 2) == 0)   
+          it.print(30, 64, id(arial_20), id(my_red), TextAlign::TOP_LEFT, "ПАУЗА");
+          } else {
+              if (id(rectification).state && !id(work_pause).state && (id(temp_tank).state < id(tank_hvost).state or id(tail_separately).state == false)) {
+                  it.print(3, 64, id(arial_18), id(my_green), TextAlign::TOP_LEFT, "РЕКТИФИКАЦИЯ");
+              } else {
+                  it.print(3, 64, id(arial_18), id(my_gray), TextAlign::TOP_LEFT, "РЕКТИФИКАЦИЯ");
+              }
+          }
+          // отбор хвостов 
+          if (id(temp_tank).state > id(tank_hvost).state && id(tail_separately).state && id(work_pause).state) {
+          static int i = 0;
+          i++;
+          if ((i % 2) == 0)   
+          it.print(30, 84, id(arial_20), id(my_red), TextAlign::TOP_LEFT, "ПАУЗА");
+          } else {
+              if (id(temp_tank).state >= id(tank_hvost).state && id(tail_separately).state) {
+                  it.print(3, 84, id(arial_18), id(my_green), TextAlign::TOP_LEFT, "ОТБОР ХВОСТЫ");
+              } else {
+                  if (!id(tail_separately).state) {
+                      it.print(3, 83, id(arial_20), id(my_red), TextAlign::TOP_LEFT, "ОТМЕНЕНО");
+                  } else {
+                      it.print(3, 84, id(arial_18), id(my_gray), TextAlign::TOP_LEFT, "ОТБОР ХВОСТЫ");
+                  }
+              }
+          }
+          if (id(acceleration).state) {
+          static int i = 0;
+          i++;
+          if ((i % 2) == 0) 
+          it.print(3, 42, id(arial_36), id(my_green), TextAlign::TOP_LEFT, "РАЗГОН");
+          }
+          it.print(157, 40, id(arial_14), id(my_yellow), TextAlign::TOP_LEFT, "Uptime");
+          // Отображаем uptime на дисплее
+          it.printf(205, 61, id(arial_18), id(my_green), TextAlign::CENTER, time_str.c_str());
+          // режим работы
+          it.print(157, 71, id(arial_14), id(my_yellow), TextAlign::TOP_LEFT, "Режим");
+          if (id(auto_manual).state) {
+          it.print(160, 84, id(arial_20), id(my_green), TextAlign::TOP_LEFT, "РУЧНОЙ");
+          } else {
+              it.print(168, 84, id(arial_20), id(my_green), TextAlign::TOP_LEFT, "АВТО");
+          }
+          // отображение температуры старт и поправок на атм
+          if (id(auto_atm).state) {
+          it.printf(15, 112, id(arial_20), id(my_blue), TextAlign::TOP_LEFT, "a%.1f°", id(start).state);
+          } else {
+              it.printf(20, 112, id(arial_20), id(my_blue), TextAlign::TOP_LEFT, "%.1f°", id(start).state);
+          }
+          // отображение температуры стоп и поправок на атм
+          if (id(auto_atm).state) {
+          it.printf(193, 112, id(arial_20), id(my_red), TextAlign::TOP_LEFT, "a%.1f°", id(stop).state);
+          } else {
+              it.printf(198, 112, id(arial_20), id(my_red), TextAlign::TOP_LEFT, "%.1f°", id(stop).state);
+          }
+          // режим старт-стоп
+          it.print(245, 103, id(arial_14), id(my_yellow), TextAlign::TOP_LEFT, "старт-стоп:");
+          if (id(switch_golovy).state || id(switch_telo).state || id(switch_hvost).state) {
+          it.print(245, 118, id(arial_20), id(my_green), TextAlign::TOP_LEFT, "ОТБОР");
+          }
+          else {
+          static int i = 0;
+          i++;
+          if ((i % 2) == 0)   
+          it.print(245, 118, id(arial_bold_24), id(my_orange_red), TextAlign::TOP_LEFT, "СТОП");
+          }
+          it.image(1, 134, id(spektr240_10));
+
+          if (start_stop_temp < start_temp) {
+              it.filled_triangle(1, 108, 20, 108, 10, 130, my_blue);
+          } else {
+              if (start_stop_temp == start_temp) {
+                  it.filled_triangle(40, 108, 60, 108, 50, 130, my_blue);
+              } else {
+                  if (fabs(start_stop_temp - (start_temp + 0.1)) < 0.01) {
+                      it.filled_triangle(55, 108, 75, 108, 65, 130, my_aquamarine);
+                  } else {
+                      if (fabs(start_stop_temp - (start_temp + 0.2)) < 0.01) {
+                          it.filled_triangle(70, 108, 90, 108, 80, 130, green);
+                      } else {
+                          if (fabs(start_stop_temp - (start_temp + 0.3)) < 0.01) {
+                              it.filled_triangle(85, 108, 105, 108, 95, 130, green);
+                          } else {
+                              if (fabs(start_stop_temp - (start_temp + 0.4)) < 0.01) {
+                                  it.filled_triangle(100, 108, 120, 108, 110, 130, my_green_yellow);
+                              } else {
+                                  if (fabs(start_stop_temp - (stop_temp - 0.4)) < 0.01) {
+                                      it.filled_triangle(120, 108, 140, 108, 130, 130, my_green_yellow);
+                                  } else {
+                                      if (fabs(start_stop_temp - (stop_temp - 0.3)) < 0.01) {
+                                          it.filled_triangle(135, 108, 155, 108, 145, 130, yellow);
+                                      } else {
+                                          if (fabs(start_stop_temp - (stop_temp - 0.2)) < 0.01) {
+                                              it.filled_triangle(150, 108, 170, 108, 160, 130, my_orange_red);
+                                          } else {
+                                              if (fabs(start_stop_temp - (stop_temp - 0.1)) < 0.01) {
+                                                  it.filled_triangle(165, 108, 185, 108, 175, 130, my_orange_red);
+                                              } else {
+                                                  if (fabs(start_stop_temp == stop_temp)) {
+                                                      it.filled_triangle(180, 108, 200, 108, 190, 130, my_orange_red);
+                                                  } else {
+                                                      if (fabs(start_stop_temp > stop_temp)) {
+                                                          it.filled_triangle(220, 108, 240, 108, 230, 130, red);
+                                                      } else {
+                                                          it.filled_triangle(110, 108, 130, 108, 120, 130, green);
+                                                      }
+                                                  }
+                                              }
+                                          }
+                                      }
+                                  }
+                              }
+                          }
+                      }
+                  }
+              }
+          }
+      - id: press_instruction
+        lambda: |-
+          auto green = Color(0, 255, 0);
+          it.print(5, 2, id(arial_20), id(my_cyan), TextAlign::TOP_LEFT, "1 длинное нажатие (> 3cек):");
+          it.print(5, 25, id(arial_18), green, TextAlign::TOP_LEFT, "-- возврат на главный экран");
+          it.print(5, 45, id(arial_18), green, TextAlign::TOP_LEFT, "-- колонна вкл/выкл");
+          it.print(5, 65, id(arial_20), id(my_cyan), TextAlign::TOP_LEFT, "2 коротких нажатия:");
+          it.print(5, 90, id(arial_18), green, TextAlign::TOP_LEFT, "-- просмотр страниц");
+          it.print(5, 110, id(arial_20), id(my_cyan), TextAlign::TOP_LEFT, "3 коротких нажатия:");
+          it.print(5, 135, id(arial_18), green, TextAlign::TOP_LEFT, "-- вход в меню настроек");
+          it.print(5, 155, id(arial_20), id(my_cyan), TextAlign::TOP_LEFT, "1 короткое нажатие:");
+          it.print(5, 180, id(arial_18), green, TextAlign::TOP_LEFT, "-- 'применить' в меню настроек");
+          it.print(5, 200, id(arial_18), green, TextAlign::TOP_LEFT, "-- вход в справку нажатий");
+      - id: finish
+        lambda: |-
+          auto black = Color(0, 0, 0);
+          auto green = Color(0, 255, 0);
+          it.print(10, 10, id(arial_24), id(my_green), TextAlign::TOP_LEFT, "Поздравляем с успешным");
+          it.print(10, 40, id(arial_24), id(my_green), TextAlign::TOP_LEFT, "окончанием ректификации!");
+          it.image(100, 100, id(ok100), green, black);
+      - id: alert_water_temp
+        lambda: |-
+          auto black = Color(0, 0, 0);
+          auto red = Color(255, 0, 0);
+          auto yellow = Color(255, 255, 0);
+          it.print(20, 10, id(arial_48), id(my_orange_red), TextAlign::TOP_LEFT, "ВНИМАНИЕ! ");
+          it.printf(20, 60, id(arial_36), id(my_yellow), TextAlign::TOP_LEFT, "ПРЕВЫШЕНА");
+          it.printf(20, 100, id(arial_36), id(my_yellow), TextAlign::TOP_LEFT, "ТЕМПЕРАТУРА");
+          it.printf(30, 140, id(arial_48), id(my_orange_red), "ВОДА %.1f°", id(water_alert).state);
+          it.print(10, 190, id(arial_24), id(my_yellow), TextAlign::TOP_LEFT, "Ректификация остановлена!");
+          static int i = 0;
+          i++;
+          if ((i % 2) == 0) 
+          it.image(60, 40, id(alarm200), yellow, black);
+      - id: alert_vapor_temp
+        lambda: |-
+          auto black = Color(0, 0, 0);
+          auto red = Color(255, 0, 0);
+          auto yellow = Color(255, 255, 0);
+          it.print(20, 10, id(arial_48), id(my_orange_red), TextAlign::TOP_LEFT, "ВНИМАНИЕ! ");
+          it.printf(20, 60, id(arial_36), id(my_yellow), TextAlign::TOP_LEFT, "ПРЕВЫШЕНА");
+          it.printf(20, 100, id(arial_36), id(my_yellow), TextAlign::TOP_LEFT, "ТЕМПЕРАТУРА");
+          it.printf(30, 140, id(arial_48), id(my_orange_red), " ПАРА %.1f°", id(vapor_alert).state);
+          it.print(10, 190, id(arial_24), id(my_yellow), TextAlign::TOP_LEFT, "Ректификация остановлена!");
+          static int i = 0;
+          i++;
+          if ((i % 2) == 0) 
+          it.image(60, 40, id(alarm200), yellow, black);
+      - id: screensaver
+        lambda: |-
+          auto black = Color(0, 0, 0);
+          auto red = Color(255, 0, 0);
+          it.image(20, 20, id(toxin100), red, black);
+          it.image(250, 180, id(parus));
+          it.print(160, 20, id(arial_48), id(my_orange_red), TextAlign::TOP_LEFT, "ЭТИЛ");
+          it.print(190, 80, id(arial_48), id(my_orange_red), TextAlign::TOP_LEFT, "ЯД");
+          it.strftime(120, 180, id(arial_80), id(my_green), TextAlign::CENTER, "%H %M", id(esptime).now());
+          static int i = 0;
+          i++;
+          if ((i % 2) == 0) 
+          it.print(120, 180, id(arial_80), id(my_green), TextAlign::CENTER, ":");
+      - id: menu_page
+        lambda: |-
+          const auto display_width = it.get_width();
+          const auto display_height = it.get_height();
+          it.print(0, 0, id(arial_24), my_blue, TextAlign::TOP_LEFT, "Настройки режимов");
+          const auto font_height = 20;
+          it.menu(0, font_height, id(my_menu), display_width , display_height - font_height);
+
+graphical_display_menu:
+  id: my_menu
+  display: my_display
+  # Optional: For displays that use `update_interval: never` this provides a trigger when redraw would have fired
+  on_redraw:
+    then:
+      component.update: my_display
+  font: arial_20
+  foreground_color: my_green
+  active: false
+  mode: rotary
+  items:
+    - type: command
+      text: 'Выход из меню'
+      on_value:
+        then:
+          - display_menu.hide: my_menu
+    - type: switch
+      immediate_edit: false
+      text: 'Инструкция'
+      on_text: 'Вкл'
+      off_text: 'Выкл'
+      switch: instruction
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: switch
+      immediate_edit: false
+      text: 'Общий выключатель'
+      on_text: 'Вкл'
+      off_text: 'Выкл'
+      switch: on_off
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: switch
+      immediate_edit: false
+      text: 'Озвучка'
+      on_text: 'rtttl'
+      off_text: 'Алиса'
+      switch: alisa_rtttl
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: switch
+      immediate_edit: false
+      text: 'Отбор хвостов'
+      on_text: 'Отдельно'
+      off_text: 'С телом'
+      switch: tail_separately
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: switch
+      immediate_edit: false
+      text: 'Отбор голов'
+      on_text: 'Да'
+      off_text: 'Нет'
+      switch: golova_on_off
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: switch
+      immediate_edit: false
+      text: 'Автомощность тена'
+      on_text: 'Авто'
+      off_text: 'Вручную'
+      switch: autopower
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: switch
+      immediate_edit: false
+      text: 'Учет атмосферного давления'
+      on_text: 'Да'
+      off_text: 'Нет'
+      switch: auto_atm
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: switch
+      immediate_edit: false
+      text: 'Режим'
+      on_text: 'Вручную'
+      off_text: 'Авто'
+      switch: auto_manual
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: switch
+      immediate_edit: false
+      text: 'Пауза'
+      on_text: 'Пауза'
+      off_text: 'Работа'
+      switch: work_pause
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("my_menu", "switch value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: menu
+      text: 'Выбор в ручном режиме'
+      items:
+        - type: switch
+          immediate_edit: false
+          text: 'Клапан Тело'
+          on_text: 'Вкл'
+          off_text: 'Выкл'
+          switch: switch_telo
+          on_enter:
+            then:
+              lambda: 'ESP_LOGI("my_menu", "switch enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+          on_leave:
+            then:
+              lambda: 'ESP_LOGI("my_menu", "switch leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+          on_value:
+            then:
+              lambda: 'ESP_LOGI("my_menu", "switch value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+        - type: switch
+          immediate_edit: false
+          text: 'Клапан Головы'
+          on_text: 'Вкл'
+          off_text: 'Выкл'
+          switch: switch_golovy
+          on_enter:
+            then:
+              lambda: 'ESP_LOGI("my_menu", "switch enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+          on_leave:
+            then:
+              lambda: 'ESP_LOGI("my_menu", "switch leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+          on_value:
+            then:
+              lambda: 'ESP_LOGI("my_menu", "switch value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+        - type: switch
+          immediate_edit: false
+          text: 'Клапан Хвосты'
+          on_text: 'Вкл'
+          off_text: 'Выкл'
+          switch: switch_hvost
+          on_enter:
+            then:
+              lambda: 'ESP_LOGI("my_menu", "switch enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+          on_leave:
+            then:
+              lambda: 'ESP_LOGI("my_menu", "switch leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+          on_value:
+            then:
+              lambda: 'ESP_LOGI("my_menu", "switch value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+        - type: switch
+          immediate_edit: false
+          text: 'Охлаждение'
+          on_text: 'Вкл'
+          off_text: 'Выкл'
+          switch: cooling
+          on_enter:
+            then:
+              lambda: 'ESP_LOGI("my_menu", "switch enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+          on_leave:
+            then:
+              lambda: 'ESP_LOGI("my_menu", "switch leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+          on_value:
+            then:
+              lambda: 'ESP_LOGI("my_menu", "switch value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+        - type: back
+          text: Back
+    - type: number
+      text: 'Флегма начало кипения'
+      format: '%.0f'
+      number: flegma
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: number
+      text: 'Установка мощности тена'
+      format: '%.0f'
+      number: power_number
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: number
+      text: 'Температура пара перегрев'
+      format: '%.0f'
+      number: vapor_alert
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: number
+      text: 'Температура вода перегрев'
+      format: '%.0f'
+      number: water_alert
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: number
+      text: 'Температура вода работа'
+      format: '%.0f'
+      number: water_work
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: number
+      text: 'Температура Куб отключение'
+      format: '%.1f'
+      number: tank_stop
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: number
+      text: 'Температура Куб хвосты'
+      format: '%.1f'
+      number: tank_hvost
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: number
+      text: 'Температура СТАРТ'
+      format: '%.1f'
+      number: start_number
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: number
+      text: 'Температура СТОП'
+      format: '%.1f'
+      number: stop_number
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: number
+      text: 'Громкость Алиса'
+      format: '%.0f'
+      number: alisa_volume
+      on_enter:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number enter: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_leave:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number leave: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+      on_value:
+        then:
+          lambda: 'ESP_LOGI("display_menu", "number value: %s, %s", it->get_text().c_str(), it->get_value_text().c_str());'
+    - type: command
+      text: 'Выход из меню'
+      on_value:
+        then:
+          - display_menu.hide: my_menu
+rtttl:
+  output: rtttl_out                              # Зуммер
+#  id: my_rtttl
+#  gain: 0.95
+light:
+  - platform: monochromatic
+    output: backlight_pwm                        #  Подсветка дисплея
+    name: "Display Backlight"
+    id: back_light
+    restore_mode: RESTORE_DEFAULT_ON 
+  - platform: monochromatic
+    output: heat                                  # Изменение мощности нагрева
+    name: "Dimmerized Heat"
+    id: dimmer
+    gamma_correct: 1.25
+#    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: monochromatic
+    output: kuler_pwm                            # Изменение оборотов кулера охладителя
+    name: "Dimmerized Kuler"
+    id: kuler
+#    restore_mode: RESTORE_DEFAULT_OFF
+    gamma_correct: 1
+output:
+  - platform: ledc                                 # Подсветка дисплея
+    pin: ${backlight_pin}
+    id: backlight_pwm
+  - platform: ledc                                 # Кулер охлаждения
+    pin: ${kuler_pin}
+    id: kuler_pwm
+    frequency: 100Hz
+#    min_power: 0.6
+#    max_power: 0.95
+#    zero_means_zero: true
+  - platform: ledc                                 # Зуммер
+    pin: ${rtttl_pin}
+    inverted: true
+    id: rtttl_out
+  - platform: ac_dimmer                            # Выход диммера тена
+    id: heat
+    gate_pin: ${dimmer_gate_pin}
+#    method: leading pulse
+    zero_cross_pin:
+      number: ${zero_cross_pin}
+      mode:
+        input: true
+      inverted: yes
+#      mode: INPUT_PULLUP
+text_sensor:
+  - platform: template
+    name: "ESP SNTP Time"
+    id: esp_sntp_time
+    update_interval: 60s
+#    lambda: return  id(sntp_time).now().strftime("%H:%M");
+    lambda: |-
+      char str[17]; time_t currTime = id(esptime).now().timestamp;
+      strftime(str, sizeof(str), "%Y-%m-%d %H:%M", localtime(&currTime));
+      return  { str };
+### debug
+  - platform: debug
+    device:
+      name: "Device Info"
+    reset_reason:
+      name: "Reset Reason"
+### debug
+one_wire:
+  - platform: gpio
+    pin: ${one_wire_pin}
+i2c:
+  sda: ${sda_pin}
+  scl: ${scl_pin}
+  scan: true
+### debug
+debug:
+  update_interval: 5s
+sensor:
+
+  - platform: debug
+    free:
+      name: "Heap Free"
+    block:
+      name: "Heap Max Block"
+    loop_time:
+      name: "Loop Time"
+## debug
+  - platform: bmp280_i2c
+    temperature:
+      name: "Inside Temperature"
+      oversampling: 16x
+    pressure:
+      name: "Atmosphere Pressure"
+      unit_of_measurement: "mmHg"
+      id: atm_pressure
+      filters:
+         - lambda: return x * 0.75006375541921;
+#         - multiply: 0.75006375541921
+    address: 0x76
+    update_interval: 300s
+  - platform: template   # Шаблонный датчик от atm_pressure атмосферное давление                    
+    name: "ATM mmHg"
+    id: atm_mmhg
+    unit_of_measurement: "mmHg"
+    update_interval: 300s
+    lambda: 'return id(atm_pressure).state;'
+  - platform: dallas_temp
+    address: ${temperature_cub_address}
+    name: Temperature Cub
+    id: temp_tank
+    update_interval: 10s
+    filters:
+      - round: 1
+      - offset: 0.1
+    on_value:
+      then:
+        - if:                         # Окончание работы колонны по температуре в баке
+            condition:
+              and:
+                - lambda: 'return (id(temp_tank).state > id(tank_stop).state);'
+                - switch.is_on: on_off
+                - switch.is_off: auto_manual
+                - switch.is_off: work_pause
+            then:
+              - switch.turn_off: on_off
+              - display.page.show: finish
+              - if:
+                  condition:
+                    - switch.is_off: alisa_rtttl
+                  then:
+                    - dfplayer.play_mp3: 26
+                  else:
+                    - rtttl.play: 'Mozart:d=16,o=5,b=125,b=125:16d#,c#,c,c#,8e,8p,f#,e,d#,e,8g#,8p,a,g#,g,g#,d#6,c#6,c6,c#6,d#6,c#6,c6,c#6,4e6,8c#6,8e6,32b,32c#6,d#6,8c#6,8b,8c#6,32b,32c#6,d#6,8c#6,8b,8c#6,32b,32c#6,d#6,8c#6,8b,8a#,4g#,d#,32c#,c,c#,8e,8p,f#,e,d#,e,8g#,8p,a,g#,g,g#,d#6,c#6,c6,c#6,d#6,c#6,c6,c#6,4e6,8c#6,8e6,32b,32c#6,d#6,8c#6,8b,8c#6,32b,32c#6,d#6,8c#6,8b,8c#6,32b,32c#6,d#6,8c#6,8b,8a#,4g#.'
+              
+  - platform: dallas_temp
+    address: ${temperature_flegma_address}
+    name: Temperature Flegma
+    id: temp_flegma
+    filters:
+      - round: 1
+    update_interval: 5s
+
+  - platform: dallas_temp
+    address: ${temperature_par_address}
+    name: Temperature Par
+    id: temp_vapor
+    update_interval: 15s
+    filters:
+      - round: 1
+    on_value:
+      then:
+        - if:                  # Если темп. пара выше аварийной, работа колонны прекращается (On-Off - выкл)
+            condition:
+              and:
+                - lambda: 'return (id(temp_vapor).state > id(vapor_alert).state );'
+                - switch.is_on: on_off
+            then:
+              - switch.turn_off: on_off
+              - display.page.show: alert_vapor_temp
+              - if:
+                  condition:
+                    - switch.is_off: alisa_rtttl
+                  then:
+                    - dfplayer.play_mp3: 29
+                  else:
+                    - rtttl.play: 'siren:d=8,o=5,b=100:d,e,d,e,d,e,d,e,d,e,d,e,d,e,d,e'
+  - platform: dallas_temp
+    address: ${temperature_water_address}
+    name: Temperature Water
+    id: temp_water
+    update_interval: 5s
+    filters:
+      - round: 1
+      - offset: -0.3
+    on_value:
+      then:
+        - if:            # Если темп. воды выше аварийной, работа колонны прекращается (On-Off - выкл)
+            condition:
+              and:
+                - switch.is_on: on_off
+                - lambda: 'return (id(temp_water).state > id(water_alert).state);'
+            then:
+              - switch.turn_off: on_off
+              - display.page.show: alert_water_temp
+              - if:
+                  condition:
+                    switch.is_off: alisa_rtttl
+                  then:
+                    - dfplayer.play_mp3: 28
+                  else:
+                    - rtttl.play: 'siren:d=8,o=5,b=100:d,e,d,e,d,e,d,e,d,e,d,e,d,e,d,e'
+  - platform: template        # Температура старт-стоп
+    name: "Temperature Start-Stop"
+    id: temp_start_stop
+#    unit_of_measurement: "°C"
+    device_class: "temperature"
+    state_class: "measurement"
+    icon: mdi:thermometer
+    lambda: 'return (id(temp_flegma).state + id(temp_vapor).state) /2;'
+    update_interval: 5s
+    filters:
+      - round: 1
+  - platform: template       # Пересчет с поправками для передачи установки мощности вручную                 
+    name: "Power Manual"
+    id: power_manual
+    lambda: 'return round(id(power_number).state / id(power_ten).state * 100.0) / 100.0;'
+    update_interval: 10s
+    accuracy_decimals: 1
+    state_class: "measurement"
+    filters:
+      - round: 1
+  - platform: template       # Сенсор скорости вращения кулера                 
+    name: "Kuler Level"
+    id: kuler_level
+    unit_of_measurement: "%"
+    lambda: |-
+      if (id(kuler).current_values.is_on()) {
+        return id(kuler).current_values.get_brightness() * 100.0;
+      } else {
+        return 0.0;
+      }
+    update_interval: 10s
+    filters:
+      - round: 0
+  - platform: template      # Сенсор уровня диммера                 
+    name: "Dimmer Level"
+    id: dimmer_level
+    unit_of_measurement: "%"
+    lambda: |-
+      if (id(dimmer).current_values.is_on()) {
+        return id(dimmer).current_values.get_brightness() * 100.0;
+      } else {
+        return 0.0;
+      }
+    filters:
+      - round: 0
+    update_interval: 10s
+  - platform: template  # Пересчет с поправками на атмосферное давление установки температуры старт, стоп                       
+    name: "ATMtemp"
+    id: atm_temp
+    unit_of_measurement: "°C"
+    device_class: "temperature"
+    state_class: "measurement"
+    icon: mdi:thermometer
+    lambda: 'return (id(atm_pressure).state);'
+    update_interval: 1s
+    filters:
+      - calibrate_linear:
+         method: exact
+         datapoints:
+# Map 0.0 (from sensor) to 0.0 (true value)
+          - 740.0 -> 77.55
+          - 750.0 -> 77.83
+          - 760.0 -> 78.15
+          - 770.0 -> 78.46
+          - 780.0 -> 78.75
+      - round_to_multiple_of: 0.05
+  - platform: template   # Шаблонный датчик от start_number с отключаемыми поправками на атмосферное давление установки температуры старт, стоп                            
+    name: "Start ATM"
+    id: start
+    update_interval: 10s
+    accuracy_decimals: 2
+    unit_of_measurement: "°C"
+    device_class: "temperature"
+    state_class: "measurement"
+    icon: mdi:thermometer
+    lambda: 'return id(start_number).state;'
+    filters:
+      - offset: !lambda |-
+          if (id(auto_atm).state) {
+            return id(atm_temp).state - 78.15;
+          } else {
+            return 0.0;
+          }
+# Если вкл. режим браги, учитывать температуру "braga_start"
+      - offset: !lambda |-
+          if (id(cc_braga).state) {
+            return id(braga_start).state - id(start_number).state;
+          } else {
+            return 0.0;
+          }
+      - round: 2
+  - platform: template   # Шаблонный датчик от start_number с отключаемыми поправками на атмосферное давление установки температуры старт, стоп                            
+    name: "Stop ATM"
+    id: stop
+    unit_of_measurement: "°C"
+    device_class: "temperature"
+    state_class: "measurement"
+    icon: mdi:thermometer
+    update_interval: 10s
+    lambda: 'return id(stop_number).state;'
+    filters:
+# Если вкл. учитывать поправку на АТМ, то учитывать
+      - offset: !lambda |-
+          if (id(auto_atm).state) {
+            return id(atm_temp).state - 78.15;
+          } else {
+            return 0.0;
+          }
+# Если вкл. режим браги, учитывать температуру "braga_stop"
+      - offset: !lambda |-
+          if (id(cc_braga).state) {
+            return id(braga_stop).state - id(stop_number).state;
+          } else {
+            return 0.0;
+          }
+      - round: 2 
+  - platform: template    # Остаток спирта в кубе
+    name: "Spiritus"
+    id: spiritus
+    lambda: 'return (id(temp_tank).state);'
+#    lambda: |-
+#      if (id(temp_tank).state > 78){
+#        return (id(temp_tank).state);
+#      } else {
+#        return 0.0;
+#      }
+    update_interval: 60s
+    unit_of_measurement: "%"
+    filters:
+      - round: 0
+      - calibrate_linear:
+         method: exact
+         datapoints:
+#          # Map 0.0 (from sensor) to 0.0 (true value)
+          - 0.0 -> 0.0
+          - 77.0 -> 0.0
+          - 78.0 -> 95.0
+          - 79.0 -> 85.0
+          - 80.0 -> 72.0
+          - 81.0 -> 60.0
+          - 82.0 -> 47.4
+          - 83.0 -> 38.3
+          - 84.0 -> 27.5
+          - 85 -> 26.9
+          - 86 -> 22.6
+          - 87 -> 19.5
+          - 88 -> 16.8
+          - 89 -> 13.8
+          - 90 -> 11.7
+          - 91 -> 9.6
+          - 92 -> 8.4
+          - 93 -> 7.2
+          - 94 -> 6.2
+          - 95 -> 5.4
+          - 96 -> 4.4
+          - 97 -> 3.6
+          - 98 -> 2.5
+          - 99 -> 1.2
+          - 100 -> 0.5
+# Encoder
+  - platform: rotary_encoder
+    name: "Encoder"
+    id: my_encoder
+    pin_a: 
+      number: ${encoder_pin_a}
+      inverted: false
+    pin_b:
+      number: ${encoder_pin_b}
+      inverted: false
+    min_value: 0
+    max_value: 1000
+    resolution: 1
+    publish_initial_value: true
+    restore_mode: RESTORE_DEFAULT_ZERO
+#    filters:
+#    - or:
+#        - debounce: 0.05s
+    on_clockwise:
+      - if:
+          condition:
+            display_menu.is_active: my_menu
+          then:
+            - display_menu.down: my_menu
+      - if:
+          condition:
+            or:
+              - display.is_displaying_page:
+                  id: my_display
+                  page_id: main_page
+              - display.is_displaying_page:
+                  id: my_display
+                  page_id: screensaver
+          then:
+            - light.dim_relative:
+                id: back_light
+                relative_brightness: 5%
+                transition_length: 0.01s
+    on_anticlockwise:
+      - if:
+          condition:
+            display_menu.is_active: my_menu
+          then:
+            - display_menu.up: my_menu
+      - if:
+          condition:
+            or:
+              - display.is_displaying_page:
+                  id: my_display
+                  page_id: main_page
+              - display.is_displaying_page:
+                  id: my_display
+                  page_id: screensaver
+          then:
+            - light.dim_relative:
+                id: back_light
+                relative_brightness: -5%
+                transition_length: 0.01s
+
+  - platform: pzemac
+#    current:
+#      name: "PZEM-004T V3 Current"
+    voltage:
+      name: "Voltage"
+      id: voltage
+#      internal: true
+    energy:
+      name: "PZEM-004T V3 Energy"
+      unit_of_measurement: kWh
+      accuracy_decimals: 0
+      filters:
+        - lambda: return x / 1000.0;
+        - round: 0
+    power:
+      name: "Power"
+      id: power
+      filters:
+        - sliding_window_moving_average:
+            window_size: 2
+            send_every: 2
+#    frequency:
+#      name: "PZEM-004T V3 Frequency"
+#      internal: true
+#    power_factor:
+#      name: "PZEM-004T V3 Power Factor"
+    id: pzemac_1
+    update_interval: 1s
+#    modbus_id: pzem # может не нужно
+modbus:
+  uart_id: pzem_uart
+#  id: pzem # может не нужно
+
+binary_sensor:
+  - platform: gpio
+    pin:
+      number: ${encoder_button_pin} # Вход кнопки энкодера
+      inverted: true
+    name: "Encoder Button"
+    id: encoder_button
+    on_click: 
+      then:
+      - lambda: |-
+          // Проверяем, если яркость уже максимальная (1.0), ничего не делаем
+          if (!id(back_light).current_values.is_on() || id(back_light).current_values.get_brightness() < 1.0) {
+            // включаем и устанавливаем яркость дисплея на 100%
+            id(back_light).turn_on().set_brightness(1.0).perform();
+          }
+
+    on_multi_click:
+    - timing:  # Двойное нажатие
+        - ON for at most 1s
+        - OFF for at most 1s
+        - ON for at most 1s
+        - OFF for at least 0.2s
+      then:
+        - if:
+            condition:
+              display.is_displaying_page: screensaver
+            then:
+              - display.page.show: main_page
+            else:
+              - display.page.show_next: my_display
+    - timing: # Одиночное длительное нажатие
+        - ON for 1s to 3s
+        - OFF for at least 0.5s
+      then:
+        - if:
+            condition:
+              display.is_displaying_page: main_page
+            then:  
+              - switch.toggle: on_off
+            else:
+              - if:
+                  condition:
+                    lambda: 'return (!id(my_menu).is_active());'
+                  then:
+                    - display.page.show: main_page
+    - timing: # Одиночное короткое нажатие
+        - ON for at most 1s
+        - OFF for at least 0.5s
+      then:
+        - if:
+            condition:
+              display_menu.is_active: my_menu
+            then:
+              - display_menu.enter: my_menu
+            else:
+              - display.page.show: press_instruction
+    - timing: # Тройное нажатие
+        - ON for at most 1s
+        - OFF for at most 1s
+        - ON for at most 1s
+        - OFF for at most 1s
+        - ON for at most 1s
+        - OFF for at least 0.2s
+      then:
+        - if:
+            condition:
+              lambda: 'return (!id(my_menu).is_active());'
+            then:
+              - display_menu.show_main: my_menu
+  - platform: gpio
+    pin:
+      number: ${golovy_sensor_pin} # Датчик наполнения голов ни на что не влияет, только вход gpio
+      inverted: false
+    name: "Golovy sensor"
+    id: golovy_sensor
+    publish_initial_state: true
+    filters:
+      - delayed_on: 10s
+      - delayed_off: 10s
+    on_press:
+      then:
+        - binary_sensor.template.publish:
+            id: golovy_full
+            state: ON
+        - globals.set:
+            id: golovy_state
+            value: 'true'
+  - platform: template # Сенсор устранения недостатков датчика емкости голов. Выкл только при загрузке или выключении колонны
+    name: "Golovy Full"
+    id: golovy_full
+    on_press:
+      then:
+        - if:
+            condition:
+              - switch.is_on: on_off
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 9
+  - platform: template
+    name: "Hvost Temp" # Сенсор достижения температуры отбора хвостов. Выкл только при загрузке или выключении колонны
+    id: hvost_temp
+    on_press:
+      then:
+        - if:
+            condition:
+              - switch.is_on: on_off
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 23
+        - if:
+            condition:
+              - switch.is_on: on_off
+              - binary_sensor.is_off: rectification
+              - switch.is_off: auto_manual 
+              - switch.is_off: work_pause
+              - switch.is_on: tail_separately
+            then:
+              - dfplayer.play_mp3: 54
+  - platform: template
+    name: "Rectification"   # Режим ректификация включен
+    id: rectification
+    filters:
+      - delayed_on: 1s
+      - delayed_off: 1s
+    lambda: |-
+      if (
+        (id(golovy_full).state || !id(golova_on_off).state) && 
+        id(on_off).state && 
+        (!id(hvost_temp).state || !id(tail_separately).state) && 
+        (id(temp_water).state >= (id(water_work).state - 3) &&
+        (id(temp_flegma).state > id(flegma).state))
+      ) {
+        return true; // Сенсор активен
+      } else {
+        return false; // Сенсор выключен
+      }
+    on_press:
+      then:
+        - if:
+            condition:
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 40
+switch:                                                ## ВЫКЛЮЧАТЕЛИ ##
+# Режим работы колонны (вкл.выкл)
+  - platform: template
+    id: on_off
+    name: "On⁄Off"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      then:
+        - display.page.show: main_page
+        - if:
+            condition:
+              and:
+                - lambda: 'return (id(temp_flegma).state > id(flegma).state);'
+                - switch.is_off: auto_manual
+            then:
+              - light.turn_on:
+                  id: dimmer
+        - if:
+            condition:
+              - switch.is_off: alisa_rtttl
+              - switch.is_off: auto_manual
+            then:
+              - dfplayer.play_mp3: 2
+            else:
+              - rtttl.play: 'TuneUp:d=4,o=5,b=140:8c,8e,8g,4c6,8p'
+    turn_off_action:
+      then:
+        - switch.turn_off:
+            id: cooling
+        - switch.turn_off:
+            id: switch_golovy
+        - switch.turn_off:
+            id: switch_telo
+        - switch.turn_off:
+            id: switch_hvost
+        - switch.turn_off:
+            id: acceleration
+        - delay: 5s
+        - light.turn_off: dimmer
+        - light.turn_off: kuler
+        - binary_sensor.template.publish:
+            id: golovy_full
+            state: OFF
+        - binary_sensor.template.publish:
+            id: hvost_temp
+            state: OFF
+    on_turn_off:
+        - if:
+            condition:
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 33
+            else:
+              - rtttl.play: 'TuneDown:d=4,o=5,b=140:6c6,8g,8e,8c,8p'
+# Пауза в отборе, закрытие клапанов отбора.
+  - platform: template
+    name: "Work⁄Pause"
+    id: work_pause
+    optimistic: true
+    turn_on_action:
+      then:
+        - switch.turn_off:
+            id: switch_golovy
+        - switch.turn_off:
+            id: switch_telo
+        - switch.turn_off:
+            id: switch_hvost
+        - if:
+            condition:
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 52
+    turn_off_action:
+      then:
+        - if:
+            condition:
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 67
+# Работа в авторежиме или в ручном режиме
+  - platform: template
+    name: "Auto⁄Manual"
+    id: auto_manual
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      then:
+        - if:
+            condition:
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 35
+    turn_off_action:
+      then:
+        - if:
+            condition:
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 34
+# Установка температуры старт, стоп с учетом поправки на атмосферное давление
+  - platform: template
+    name: "ATM Manual⁄Auto"
+    id: auto_atm
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      then:
+        - if:
+            condition:
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 44
+    turn_off_action:
+      then:
+        - if:
+            condition:
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 45
+# уменьшение разгона перед кипением СС⁄брага
+  - platform: template
+    name: "Mode CC⁄Braga"
+    id: cc_braga
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      then:
+        - if:
+            condition:
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 74
+    turn_off_action:
+      then:
+        - if:
+            condition:
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 72
+# Режим разгона включен⁄выключен
+  - platform: template
+    name: "Razgon"
+    id: acceleration
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    on_turn_on:
+      then:
+        - wait_until:
+            not:
+              dfplayer.is_playing
+        - if:
+            condition:
+              - switch.is_on: on_off
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 6
+    on_turn_off:
+      then:
+        - if:
+            condition:
+              and:
+                - lambda: 'return (id(temp_flegma).state > id(flegma).state);'
+                - switch.is_on: on_off
+            then:
+              - light.turn_on:
+                  id: dimmer
+                  brightness: !lambda return id(power_manual).state;
+        - if:
+            condition:
+              - switch.is_on: on_off
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 7
+# Авторегулировка мощности нагрева тена
+  - platform: template
+    name: "AutoPower"
+    id: autopower
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      then:
+        - if:
+            condition:
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 48
+    turn_off_action:
+      then:
+        - if:
+            condition:
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 49
+# Режим отбора хвостов отдельно включен⁄выключен
+  - platform: template
+    name: "Hvost separately"
+    id: tail_separately
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      then:
+        - if:
+            condition:
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 16
+    turn_off_action:
+      then:
+        - if:
+            condition:
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 17
+# Отбор голов вкл⁄выкл"
+  - platform: template
+    name: "Golova yes⁄no"
+    id: golova_on_off
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      then:
+        - if:
+            condition:
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 68
+    turn_off_action:
+      then:
+        - if:
+            condition:
+              - switch.is_off: alisa_rtttl
+            then:
+              - dfplayer.play_mp3: 70
+# Алиса или rtttl
+  - platform: template
+    name: "Alisa⁄rtttl"
+    id: alisa_rtttl
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+# Инструкция выкл⁄вкл
+  - platform: template
+    name: "Instruction on⁄off"
+    id: instruction
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      then: 
+        - dfplayer.play_mp3: 100
+    turn_off_action:
+      then: 
+        - dfplayer.stop
+# Выход клапана отбора голов
+  - platform: gpio
+    name: "Switch Golova"
+    id: switch_golovy
+    pin:
+      number: ${switch_golovy_pin}
+      inverted: false
+    on_turn_on:
+      - wait_until:
+          not:
+            dfplayer.is_playing
+      - if:
+          condition:
+            - switch.is_off: alisa_rtttl
+          then:
+            - dfplayer.play_mp3: 25
+#    restore_mode: RESTORE_DEFAULT_OFF
+# Выход клапана отбора тела
+  - platform: gpio
+    name: "Switch Telo"
+    id: switch_telo
+    pin:
+      number: ${switch_telo_pin}
+      inverted: false
+#    restore_mode: RESTORE_DEFAULT_OFF
+# Выход клапана отбора хвостов
+  - platform: gpio
+    name: "Switch Hvost"
+    id: switch_hvost
+    pin:
+      number: ${switch_hvost_pin}
+      inverted: false
+#    restore_mode: RESTORE_DEFAULT_OFF
+# Выход включения охлаждения
+  - platform: gpio
+    name: "Cooling"
+    id: cooling
+    pin:
+      number: ${cooling_pin}
+      inverted: false
+#    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - if:
+          condition:
+            - switch.is_on: on_off
+          then:
+            - light.turn_on:
+                id: dimmer
+                brightness: !lambda return id(power_manual).state;
+      - wait_until:
+          not:
+            dfplayer.is_playing
+      - if:
+          condition:
+            - switch.is_off: alisa_rtttl
+          then:
+            - dfplayer.play_mp3: 7
+            - delay: 2s
+            - dfplayer.play_mp3: 42
+            - delay: 2.5s
+            - dfplayer.play_mp3: 38
+    on_turn_off:
+      - light.turn_off:
+          id: kuler
+number:
+  - platform: template
+    name: "Power" # Установка мощности тена при перегонке и поддержании дельты +⁄- 3W
+    id: power_number
+    optimistic: true
+    unit_of_measurement: "w"
+    device_class: "power"
+    min_value: 1
+    max_value: 1000
+    initial_value: 480
+    step: 1
+    mode: box
+    restore_value: true
+  - platform: template
+    name: "Power Ten" # мощность установленного тена
+    id: power_ten
+    optimistic: true
+    unit_of_measurement: "w"
+    device_class: "power"
+    min_value: 1
+    max_value: 3000
+    initial_value: 1801
+    step: 100
+    mode: box
+    restore_value: true
+  - platform: template
+    name: "Flegma" # Установка температуры флегмы для определения начала кипения в кубе
+    id: flegma
+    optimistic: true
+    unit_of_measurement: "°C"
+    device_class: "temperature"
+    min_value: 25
+    max_value: 60
+    initial_value: 30
+    step: 1
+    mode: box
+    restore_value: true
+  - platform: template
+    name: "Start" # Установка температуры для старт-стоп дельта нижний предел (старт) °C режим спирта
+    id: start_number
+    optimistic: true
+    unit_of_measurement: "°C"
+    device_class: "temperature"
+    min_value: 70
+    max_value: 90
+    initial_value: 76.2
+    step: 0.1
+    mode: box
+    restore_value: true
+  - platform: template
+    name: "Stop" # Установка температуры для старт-стоп дельта верхний предел (стоп) °C режим спирта
+    id: stop_number
+    optimistic: true
+    unit_of_measurement: "°C"
+    device_class: "temperature"
+    min_value: 70
+    max_value: 90
+    initial_value: 76.8
+    step: 0.1
+    mode: box
+    restore_value: true
+  - platform: template
+    name: "Braga Start" # Установка температуры для старт-стоп дельта нижний предел в режиме браги (брага старт) °C
+    id: braga_start
+    optimistic: true
+    unit_of_measurement: "°C"
+    device_class: "temperature"
+    min_value: 70
+    max_value: 90
+    initial_value: 78.2
+    step: 0.1
+    mode: box
+    restore_value: true
+  - platform: template
+    name: "Braga Stop" # Установка температуры для старт-стоп дельта верхний предел в режиме браги (брага стоп) °C
+    id: braga_stop
+    optimistic: true
+    unit_of_measurement: "°C"
+    device_class: "temperature"
+    min_value: 70
+    max_value: 90
+    initial_value: 80.2
+    step: 0.1
+    mode: box
+    restore_value: true
+  - platform: template
+    name: "Water Alert" # Установка температуры воды системы охлаждения с целью аварийного отключения при превышении
+    id: water_alert
+    optimistic: true
+    icon: mdi:thermometer-alert
+    unit_of_measurement: "°C"
+    device_class: "temperature"
+    min_value: 40
+    max_value: 70
+    initial_value: 50
+    step: 1
+    mode: box
+    restore_value: true
+  - platform: template
+    name: "Water Work" # Установка температуры воды системы охлаждения при ректификации
+    id: water_work
+    optimistic: true
+    unit_of_measurement: "°C"
+    device_class: "temperature"
+    min_value: 30
+    max_value: 50
+    initial_value: 40
+    step: 1
+    mode: box
+    restore_value: true
+  - platform: template
+    name: "Tank Stop" # Установка температуры в перегонном кубе с целью окончания перегонки и отключения
+    id: tank_stop
+    optimistic: true
+    unit_of_measurement: "°C"
+    device_class: "temperature"
+    min_value: 70
+    max_value: 100
+    initial_value: 99.6
+    step: 0.1
+    mode: box
+    restore_value: true
+  - platform: template
+    name: "Tank Hvost" # Установка температуры в перегонном кубе с целью отбора хвостов
+    id: tank_hvost
+    optimistic: true
+    unit_of_measurement: "°C"
+    device_class: "temperature"
+    min_value: 70
+    max_value: 100
+    initial_value: 99
+    step: 1
+    mode: box
+    restore_value: true
+  - platform: template
+    name: "Vapor" # Установка температуры пара  в дефлегматоре с целью аварийного отключения при превышении
+    id: vapor_alert
+    optimistic: true
+    icon: mdi:thermometer-alert
+    unit_of_measurement: "°C"
+    device_class: "temperature"
+    min_value: 70
+    max_value: 100
+    initial_value: 85
+    step: 1
+    mode: box
+    restore_value: true
+  - platform: template
+    name: "Razgon Down CC" # Замедление разгона при перегонке спирта-сырца (СС)
+    id: temp_cc
+    optimistic: true
+    unit_of_measurement: "°C"
+    device_class: "temperature"
+    min_value: 70
+    max_value: 100
+    initial_value: 75
+    step: 1
+    mode: box
+    restore_value: true
+  - platform: template
+    name: "Razgon Down Braga" # Замедление разгона при перегонке браги
+    id: temp_braga
+    optimistic: true
+    unit_of_measurement: "°C"
+    device_class: "temperature"
+    min_value: 70
+    max_value: 100
+    initial_value: 87
+    step: 1
+    mode: box
+    restore_value: true
+  - platform: template
+    name: "Alisa Volume" # Установка громкости звукового сопровождения Алисы
+    id: alisa_volume
+    optimistic: true
+    min_value: 0
+    max_value: 30
+    initial_value: 20
+    step: 1
+    restore_value: true
+    on_value:
+      then:
+        - dfplayer.set_volume: !lambda return id(alisa_volume).state;
+button:
+  - platform: factory_reset
+    name: Restart with Factory Default Settings
+  - platform: template
+    name: "Pzem Reset"
+    on_press:
+       - pzemac.reset_energy: pzemac_1
+interval:
+  - interval: 3s   # Автомощность тена с адаптивным шагом
+    then:
+      - if:
+          condition:
+            and:
+              - switch.is_on: on_off
+              - switch.is_off: acceleration
+              - light.is_on: dimmer
+          then:
+            - if:
+                condition:
+                  switch.is_on: autopower
+                then:
+                  - light.dim_relative:
+                      id: dimmer
+                      relative_brightness: !lambda |-
+                        float target = id(power_number).state;
+                        float current = id(power).state;
+                        float error = (target - current) / target;  // Относительная ошибка
+                        
+                        float step;
+                        if (fabs(error) >= 0.02) {  // Для ошибок >=2% — большой шаг
+                          step = error * 0.1;  // Коэффициент 10%, как у тебя
+                        } else {  // Для ошибок <2% — маленький шаг
+                          step = error * 0.025;  // Коэффициент 2.5% — при error=0.02, step=0.0005 (0.05%)
+                        }
+                        
+                        // Ограничиваем шаг: для больших ошибок ±5%, для мелких ±0.5%
+                        if (fabs(error) >= 0.02) {
+                          if (step > 0.05) step = 0.05;
+                          if (step < -0.05) step = -0.05;
+                        } else {
+                          if (step > 0.005) step = 0.005;  // ±0.5% для мелких ошибок
+                          if (step < -0.005) step = -0.005;
+                        }
+                        
+                        // Если ошибка очень маленькая (<0.5%), можно добавить deadband и не менять
+                        if (fabs(error) < 0.005) return 0.0;  // Например, ±0.5% — полный стоп
+                        
+                        return step;
+                      transition_length: 1s
+                else:
+                  - light.turn_on:
+                      id: dimmer
+                      brightness: !lambda return id(power_manual).state;
+  - interval: 10s
+    then:
+      - if:
+          condition:
+            and:
+              - switch.is_on: on_off
+              - light.is_on: kuler
+          then:
+            - light.dim_relative:
+                id: kuler
+                relative_brightness: !lambda |-
+                  float target = id(water_work).state;
+                  float current = id(temp_water).state;
+                  float error = (target - current) / target;  // Относительная ошибка
+
+                  float step;
+                  if (fabs(error) >= 0.02) {
+                    step = -error * 0.1;  // Быстрый отклик
+                  } else {
+                    step = -error * 0.025; // Медленный отклик
+                  }
+
+                  // Ограничение шага
+                  if (fabs(error) >= 0.02) {
+                    if (step > 0.03) step = 0.03;
+                    if (step < -0.03) step = -0.03;
+                  } else {
+                    if (step > 0.005) step = 0.005;
+                    if (step < -0.005) step = -0.005;
+                  }
+
+                  // Deadband 0.5%
+                  if (fabs(error) < 0.005) return 0.0;
+
+                  return step;
+                transition_length: 9s
+  - interval: 5s
+    then:
+      - if: # 1 При стабилизации колонны, вода выше (заданной -3С)=стаб+, в авторежиме, без паузы, пустая емкость = ОТБОР ГОЛОВ
+          condition:
+            and:
+              - lambda: 'return (id(temp_water).state >= id(water_work).state - 3) && (id(temp_flegma).state > id(flegma).state);'
+              - lambda: 'return id(on_off).state && !id(auto_manual).state && !id(work_pause).state;'
+              - lambda: 'return !id(golovy_full).state && id(golova_on_off).state && !id(hvost_temp).state;'
+          then:
+            - switch.turn_off: switch_telo
+            - switch.turn_off: switch_hvost
+            - delay: 1s
+            - switch.turn_on: switch_golovy
+            - light.turn_on: kuler
+      - if:  # 2 стаб+, авторежим, без паузы, (полной емкости или выкл. головы) = ОТБОР ТЕЛА
+          condition:
+            and:
+              - lambda: 'return (id(temp_water).state >= id(water_work).state - 3) && (id(temp_flegma).state > id(flegma).state);'
+              - lambda: 'return (id(temp_start_stop).state <= id(start).state);'
+              - lambda: 'return !id(hvost_temp).state or !id(tail_separately).state;'
+              - switch.is_on: on_off
+              - switch.is_off: auto_manual
+              - switch.is_off: work_pause
+              - lambda: 'return (id(golovy_full).state or !id(golova_on_off).state);'
+          then:
+            - switch.turn_off: switch_hvost
+            - switch.turn_off: switch_golovy
+            - delay: 1s
+            - switch.turn_on: switch_telo
+            - light.turn_on: kuler
+      - if:  # 3 стаб+, авторежим, без паузы, ОТБОР ХВОСТОВ отдельно в режиме старт-стоп
+          condition:
+            and:
+#              - lambda: 'return (id(temp_water).state >= id(water_work).state - 3) && (id(temp_flegma).state > id(flegma).state);'
+              - lambda: 'return (id(temp_start_stop).state <= id(start).state);'
+              - switch.is_on: on_off
+              - binary_sensor.is_off: rectification
+              - switch.is_off: auto_manual 
+              - switch.is_off: work_pause
+              - lambda: 'return (id(hvost_temp).state && id(tail_separately).state);'
+          then:
+            - switch.turn_off: switch_telo
+            - switch.turn_off: switch_golovy
+            - delay: 1s
+            - switch.turn_on: switch_hvost
+      - if:                 # Прекращение отбора при любой опции
+          condition:
+            and:
+              - lambda: 'return (id(temp_start_stop).state > id(stop).state) or (id(temp_flegma).state <= id(flegma).state) || (id(temp_water).state < id(water_work).state - 3) || (!id(on_off).state && !id(auto_manual).state);'
+              - lambda: 'return (id(switch_golovy).state || id(switch_telo).state || id(switch_hvost).state);'
+          then:
+            - switch.turn_off: switch_golovy
+            - switch.turn_off: switch_telo
+            - switch.turn_off: switch_hvost
+  - interval: 5s          # УПРАВЛЕНИЕ В АВТОРЕЖИМЕ
+    then:
+      - if:  # В авторежиме и холодной флегме = выключение охлаждения
+          condition:
+            - lambda: 'return !id(auto_manual).state && id(cooling).state && (id(temp_flegma).state < id(flegma).state);'
+          then:
+            - switch.turn_off: cooling
+      - if: # В авторежиме и холодной воде = выключение кулера охладителя
+          condition:
+            and:
+              - lambda: 'return !id(auto_manual).state && id(kuler).current_values.is_on() && (id(temp_water).state < id(water_work).state - 3);'
+          then:
+            - light.turn_off: kuler
+      - if:      # При вкл.разгоне и авторежиме и без паузы, при уровне диммера< 0.7 = установки диммера тена 100%
+          condition:
+            and:
+              - lambda: 'return id(acceleration).state && id(on_off).state && !id(auto_manual).state && !id(work_pause).state && (id(temp_flegma).state < id(flegma).state) && (!id(dimmer).current_values.is_on() || id(dimmer).current_values.get_brightness() < 0.7);'
+          then:
+            - light.turn_on:
+                id: dimmer
+                brightness: 100%
+      - if:           # При стабилизации колонны, когда вода выше заданной -3С, включение кулера на минимальные обороты 30%
+          condition:
+            and:
+              - switch.is_on: on_off
+              - light.is_off: kuler
+              - lambda: 'return (id(temp_water).state >= id(water_work).state - 3);'
+          then:
+            - light.turn_on:
+                id: kuler
+                brightness: 30%
+            - wait_until:
+                not:
+                  dfplayer.is_playing
+            - dfplayer.play_mp3: 64
+      - if:      # ВКЛЮЧЕНИЕ НАГРЕВА При темп. флегмы ниже заданной, вкл.колонне и авторежиме и без паузы = РАЗГОН ВКЛ и ОХЛ. ВЫКЛ.
+          condition:
+            and:
+              - lambda: 'return (id(temp_flegma).state <= id(flegma).state);'
+              - switch.is_on: on_off
+              - switch.is_off: auto_manual
+              - switch.is_off: work_pause
+#              - switch.is_off: acceleration
+              - lambda: 'return !id(acceleration).state || (id(dimmer).current_values.is_on() && id(dimmer).current_values.get_brightness() < 0.5);'
+          then:
+            - switch.turn_off: cooling
+            - switch.turn_on: acceleration
+      - if:  # При темп. флегмы выше заданной, вкл.on_off и авторежиме, если разгон вкл или охлад выкл = РАЗГОН ВЫКЛЮЧЕН и ОХЛ. ВКЛ.
+          condition:
+            and:
+              - lambda: 'return (id(temp_flegma).state >= id(flegma).state && id(on_off).state && !id(auto_manual).state);'
+              - lambda: 'return (!id(cooling).state || id(acceleration).state);'
+          then:
+            - switch.turn_on: cooling
+            - switch.turn_off: acceleration
+      - if:  # При холодной флегме, вкл.on_off и авторежиме, если разгон вкл и режим СС, при темп. куба > сс = разгон на 70%
+          condition:
+            and:
+              - lambda: 'return (id(temp_tank).state >= id(temp_cc).state && id(on_off).state && !id(auto_manual).state) && (id(temp_flegma).state < id(flegma).state);'
+              - lambda: 'return (id(acceleration).state && !id(cc_braga).state);'
+          then:
+            - lambda: |-
+                auto call = id(dimmer).turn_on();
+                call.set_brightness(0.7);
+                call.perform();
+#            - lambda: 'id(dimmer).turn_on().set_brightness(0.7).perform();'
+      - if:  # При холодной флегме, вкл.on_off и авторежиме, если разгон вкл и режим брага, при темп. куба > браги = разгон на 70%
+          condition:
+            and:
+              - lambda: 'return (id(temp_tank).state >= id(temp_braga).state && id(on_off).state && !id(auto_manual).state);'
+              - lambda: 'return (id(acceleration).state && id(cc_braga).state);'
+          then:
+            - lambda: 'id(dimmer).turn_on().set_brightness(0.7).perform();'
+      - if:               # Достижение температуры отбора хвостов и вкл.датчика темп.хвостов
+          condition:
+            and:
+              - lambda: 'return (id(temp_tank).state >= id(tank_hvost).state);'
+              - switch.is_on: on_off
+              - binary_sensor.is_off: hvost_temp
+          then:
+            - binary_sensor.template.publish:
+                id: hvost_temp
+                state: ON
+
+  - interval: 600s  # Заставка при бездействии
+    then:
+      - if:
+          condition:
+            for:
+              time: 9min
+              condition:
+                - switch.is_off: on_off
+          then:
+            - display_menu.hide: my_menu
+            - display.page.show: screensaver
+            - light.turn_on:
+                id: back_light
+                brightness: 70%
