@@ -1,0 +1,1001 @@
+type: picture-elements
+image: /local/images/main_colona4.jpg
+x-label-style:
+  style:
+    padding: 1px 3px
+    line-height: 1
+    box-sizing: border-box
+    white-space: nowrap
+    border-radius: 5px
+x-label-media:
+  card_mod:
+    style: |
+      @media (max-width: 600px) {
+        :host {
+          font-size: 10px !important;
+          padding: 1px 3px !important;
+          line-height: 0 !important;
+          box-sizing: border-box !important;
+          white-space: nowrap !important;
+          border-radius: 3px !important;
+        }
+      }
+elements:
+  - type: state-label
+    entity: sensor.distillator_uptime
+    prefix: 'Время работы '
+    style:
+      color: darkred
+      font-family: roboto
+      font-size: 16px
+      left: 1%
+      top: 1%
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      transform: translate(0%,0%)
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host { line-height: 0 !important; }
+        @media (max-width: 600px) {
+          :host { font-size: 12px !important; }
+        }
+  - type: state-label
+    entity: sensor.distillator_spiritus
+    prefix: 'Спирт в кубе '
+    style:
+      color: darkred
+      font-family: roboto
+      font-size: 16px
+      left: 35%
+      top: 1%
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      transform: translate(0%,0%)
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host { line-height: 0 !important; }
+        @media (max-width: 600px) {
+          :host { font-size: 12px !important; }
+        }
+  - type: state-label
+    entity: sensor.rectificator_v1_voltage
+    prefix: 'Напряжение '
+    style:
+      color: darkred
+      font-family: roboto
+      font-size: 16px
+      left: 98%
+      top: 1%
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      transform: translate(-100%,0%)
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host { line-height: 0 !important; }
+        @media (max-width: 600px) {
+          :host { font-size: 12px !important; }
+        }
+  - type: state-label
+    entity: sensor.distillator_atm_mmhg
+    prefix: 'АТМ '
+    style:
+      color: darkred
+      font-family: roboto
+      font-size: 16px
+      left: 98%
+      top: 4%
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      transform: translate(-100%,0%)
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host { line-height: 0 !important; }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+  - type: state-badge
+    entity: sensor.distillator_temperature_water
+    name: Вода
+    style:
+      font-size: 24px
+      color: darkred
+      top: 80%
+      left: 64%
+      --ha-label-badge-label-color: darkblue
+      --ha-label-badge-title-font-size: 16px
+      --ha-label-badge-size: 100px
+      --ha-label-badge-title-width: 100px
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      transform: translate(-50%,-50%)
+      opacity: 0.7
+    card_mod:
+      style: |
+        @media (max-width: 600px) {
+          :host {
+            font-size: 12px !important;
+            --ha-label-badge-size: 50px !important;
+            --ha-label-badge-title-width: 50px !important;
+            --ha-label-badge-title-font-size: 9px !important;
+          }
+        }
+  - type: state-badge
+    entity: sensor.distillator_temperature_par
+    name: Пар
+    style:
+      font-size: 16px
+      color: darkred
+      top: 14%
+      left: 38%
+      --ha-label-badge-label-color: darkblue
+      --ha-label-badge-title-font-size: 16px
+      --ha-label-badge-size: 70px
+      --ha-label-badge-title-width: 70px
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      transform: translate(-50%,-50%)
+      opacity: 0.7
+    card_mod:
+      style: |
+        @media (max-width: 600px) {
+          :host {
+            font-size: 10px !important;
+            --ha-label-badge-size: 35px !important;
+            --ha-label-badge-title-width: 35px !important;
+            --ha-label-badge-title-font-size: 8px !important;
+          }
+        }
+  - type: state-badge
+    entity: sensor.distillator_temperature_flegma
+    name: Флегма
+    style:
+      font-size: 16px
+      color: darkred
+      top: 28%
+      left: 38%
+      --ha-label-badge-label-color: darkblue
+      --ha-label-badge-title-font-size: 16px
+      --ha-label-badge-size: 70px
+      --ha-label-badge-title-width: 70px
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      transform: translate(-50%,-50%)
+      opacity: 0.7
+    card_mod:
+      style: |
+        @media (max-width: 600px) {
+          :host {
+            font-size: 10px !important;
+            --ha-label-badge-size: 35px !important;
+            --ha-label-badge-title-width: 35px !important;
+            --ha-label-badge-title-font-size: 8px !important;
+          }
+        }
+  - type: state-badge
+    entity: sensor.rectificator_v1_temperature_cub
+    name: КУБ
+    style:
+      font-size: 24px
+      color: darkred
+      top: 80%
+      left: 38%
+      --ha-label-badge-label-color: darkblue
+      --ha-label-badge-title-font-size: 24px
+      --ha-label-badge-size: 100px
+      --ha-label-badge-title-width: 100px
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      transform: translate(-50%,-50%)
+      opacity: 0.7
+    card_mod:
+      style: |
+        @media (max-width: 600px) {
+          :host {
+            font-size: 12px !important;
+            --ha-label-badge-size: 50px !important;
+            --ha-label-badge-title-width: 50px !important;
+            --ha-label-badge-title-font-size: 14px !important;
+          }
+        }
+  - type: state-badge
+    entity: sensor.rectificator_v1_power
+    name: Реальная мощность
+    style:
+      font-size: 24px
+      color: darkred
+      --label-badge-text-color: white
+      --label-badge-red: coral
+      --label-badge-background-color: black
+      --ha-label-badge-label-color: darkblue
+      --ha-label-badge-size: 100px
+      --ha-label-badge-title-width: 100px
+      --ha-label-badge-title-font-size: 16px
+      top: 65%
+      left: 5%
+      opacity: 0.7
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      transform: translate(0,0)
+    card_mod:
+      style: |
+        @media (max-width: 600px) {
+          :host {
+            font-size: 12px !important;
+            --ha-label-badge-size: 50px !important;
+            --ha-label-badge-title-width: 50px !important;
+            --ha-label-badge-title-font-size: 9px !important;
+          }
+        }
+  - type: state-icon
+    entity: switch.distillator_switch_golova
+    state_color: true
+    tap_action:
+      action: call-service
+      service: switch.toggle
+      service_data:
+        entity_id: switch.distillator_switch_golova
+    style:
+      top: 47%
+      left: 5%
+      --paper-item-icon-active-color: red
+      --paper-item-icon-color: green
+      --mdc-theme-primary: red
+      transform: scale(3.0,3.0)
+    card_mod:
+      style: |
+        @media (max-width: 600px) {
+          :host { transform: scale(1.5) !important; }
+        }
+  - type: state-icon
+    entity: switch.distillator_switch_hvost
+    state_color: true
+    tap_action:
+      action: call-service
+      service: switch.toggle
+      service_data:
+        entity_id: switch.distillator_switch_hvost
+    style:
+      top: 47%
+      left: 15%
+      --paper-item-icon-active-color: red
+      --paper-item-icon-color: green
+      --mdc-theme-primary: red
+      transform: scale(3.0,3.0)
+    card_mod:
+      style: |
+        @media (max-width: 600px) {
+          :host { transform: scale(1.5) !important; }
+        }
+  - type: state-icon
+    entity: switch.distillator_switch_telo
+    state_color: true
+    tap_action:
+      action: call-service
+      service: switch.toggle
+      service_data:
+        entity_id: switch.distillator_switch_telo
+    style:
+      top: 47%
+      left: 25%
+      --paper-item-icon-active-color: red
+      --paper-item-icon-color: green
+      --mdc-theme-primary: red
+      transform: scale(3.0,3.0)
+    card_mod:
+      style: |
+        @media (max-width: 600px) {
+          :host { transform: scale(1.5) !important; }
+        }
+  - type: state-label
+    entity: number.distillator_razgon_down_cc
+    prefix: 'Полуразгон С/С:'
+    style:
+      font-size: 16px
+      top: 86%
+      left: 33%
+      color: darkred
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      transform: translate(0%,0%)
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host { line-height: 0 !important; }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+  - type: state-label
+    entity: number.distillator_razgon_down_braga
+    prefix: 'Полуразгон Брага:'
+    style:
+      font-size: 16px
+      top: 89%
+      left: 33%
+      color: darkred
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      transform: translate(0%,0%)
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host { line-height: 0 !important; }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+  - type: state-label
+    entity: number.distillator_tank_hvost
+    prefix: 'ХВОСТЫ: '
+    style:
+      font-size: 16px
+      top: 92%
+      left: 38%
+      color: darkred
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      transform: translate(0%,0%)
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host { line-height: 0 !important; }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+  - type: state-label
+    entity: number.distillator_tank_stop
+    prefix: 'ФИНИШ: '
+    style:
+      font-size: 16px
+      top: 95%
+      left: 38%
+      color: darkred
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      transform: translate(0%,0%)
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host { line-height: 0 !important; }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+  - type: state-label
+    entity: number.distillator_start
+    prefix: 'С/С старт:'
+    style:
+      font-size: 16px
+      top: 21%
+      left: 15%
+      color: darkred
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host { line-height: 0 !important; }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+  - type: state-label
+    entity: number.distillator_braga_start
+    prefix: 'Брага старт:'
+    style:
+      font-size: 16px
+      top: 24%
+      left: 15%
+      color: darkred
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host { line-height: 0 !important; }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+  - type: state-label
+    entity: sensor.distillator_temperature_start_stop
+    style:
+      font-family: roboto
+      font-size: 36px
+      left: 38%
+      top: 21%
+      font-weight: bold
+      transform: translate(-50%,-50%)
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      opacity: 0.5
+    card_mod:
+      style: |
+        :host {
+          line-height: 1 !important;
+          {% if states('sensor.distillator_temperature_start_stop')|float(0) < 78 %}
+          color: green;
+          {% else %}
+          color: darkred;
+          {% endif %}
+        }
+        @media (max-width: 600px) {
+          :host { font-size: 20px !important; }
+        }
+  - type: state-label
+    entity: number.distillator_stop
+    prefix: 'С/С стоп:'
+    style:
+      font-size: 16px
+      top: 21%
+      left: 58%
+      color: darkred
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host { line-height: 0 !important; }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+  - type: state-label
+    entity: number.distillator_braga_stop
+    prefix: 'Брага стоп:'
+    style:
+      font-size: 16px
+      top: 24%
+      left: 58%
+      color: darkred
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host { line-height: 0 !important; }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+  - type: state-label
+    entity: sensor.distillator_kuler_level
+    prefix: 'Кулер '
+    style:
+      color: darkred
+      font-family: roboto
+      font-size: 24px
+      left: 80%
+      top: 88%
+      transform: translate(-50%,-50%)
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      opacity: 0.5
+    card_mod:
+      style: |
+        :host { line-height: 0 !important; }
+        @media (max-width: 600px) {
+          :host { font-size: 14px !important; }
+        }
+  - type: state-label
+    entity: sensor.distillator_dimmer_level
+    prefix: 'Диммер '
+    style:
+      color: darkred
+      font-family: roboto
+      font-size: 20px
+      left: 2%
+      top: 77%
+      transform: translate(0%,0%)
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      opacity: 0.5
+    card_mod:
+      style: |
+        :host { line-height: 0 !important; }
+        @media (max-width: 600px) {
+          :host { font-size: 12px !important; }
+        }
+  - type: image
+    entity: switch.distillator_hvost_separately
+    state_image:
+      'on': /local/images/empty100.png
+      'off': /local/images/del30.png
+      unknown: /local/images/ok30.png
+      unavailable: /local/images/ok30.png
+    tap_action:
+      action: call-service
+      service: switch.toggle
+      service_data:
+        entity_id: switch.distillator_hvost_separately
+    style:
+      top: 55%
+      left: 18%
+      width: 5%
+      opacity: 0.7
+  - type: image
+    entity: binary_sensor.distillator_golovy_full
+    state_image:
+      'on': /local/images/ok_yellow.png
+      'off': /local/images/empty100.png
+      unknown: /local/images/ok30.png
+      unavailable: /local/images/ok30.png
+    style:
+      top: 55%
+      left: 8%
+      width: 5%
+      opacity: 0.7
+  - type: image
+    entity: switch.distillator_golova_yes_no
+    state_image:
+      'on': /local/images/golovy_on.png
+      'off': /local/images/del30.png
+    style:
+      top: 55%
+      left: 8%
+      width: 5%
+      opacity: 0.7
+  - type: image
+    entity: switch.distillator_on_off
+    tap_action:
+      action: call-service
+      service: switch.toggle
+      service_data:
+        entity_id: switch.distillator_on_off
+    state_image:
+      'on': /local/images/start.png
+      'off': /local/images/stop.png
+      unknown: /local/images/ok30.png
+      unavailable: /local/images/ok30.png
+    style:
+      top: 10%
+      left: 8%
+      width: 10%
+      opacity: 0.7
+  - type: image
+    entity: switch.distillator_work_pause
+    tap_action:
+      action: call-service
+      service: switch.toggle
+      service_data:
+        entity_id: switch.distillator_work_pause
+    card_mod:
+      style: |
+        :host {
+          {% if is_state('switch.distillator_work_pause', 'off') %}
+          opacity: 0.2;
+          {% else %}
+          opacity: 0.8;
+          {% endif %}
+        }
+    state_image:
+      'on': /local/images/pause.png
+      'off': /local/images/pause.png
+    style:
+      top: 10%
+      left: 19%
+      width: 10%
+  - type: image
+    entity: light.distillator_dimmerized_heat
+    card_mod:
+      style: |
+        :host {
+          box-shadow: none;
+          animation:
+            {% if is_state('switch.distillator_razgon', 'on') %}
+              blink 2s linear infinite;
+            {% else -%} none
+            {% endif %}
+        }
+        @keyframes blink {
+          from {opacity: 100;}
+          to {opacity: 0;}
+          from {opacity: 0;}
+          to {opacity: 100;}
+        }
+    state_image:
+      'on': /local/images/heater_red.png
+      'off': /local/images/heater_dark.png
+    style:
+      top: 80%
+      left: 5%
+      width: 20%
+      transform: translate(0%,0%)
+  - type: state-label
+    entity: input_text.notification
+    style:
+      top: 7%
+      left: 98%
+      text-transform: uppercase
+      font-family: var(--mdc-typography-button-font-family,Roboto,sans-serif)
+      font-weight: 500
+      letter-spacing: 0.0892857em
+      font-size: 16px
+      transform: translate(-100%,0%)
+      background: rgb(220,220,220)
+      border-radius: 5px
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host {
+          line-height: 0 !important;
+          {% if is_state('input_boolean.notification_rectificator_v2', 'off') %}
+          color: grey; border: 1px solid black;
+          {% else %}
+          color: orange; border: 1px solid red;
+          {% endif %}
+        }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+    tap_action:
+      action: call-service
+      service: input_boolean.toggle
+      service_data:
+        entity_id: input_boolean.notification_rectificator_v2
+  - type: state-label
+    entity: input_text.alisa
+    style:
+      top: 10%
+      left: 98%
+      text-transform: uppercase
+      font-size: 16px
+      transform: translate(-100%,0%)
+      background: rgb(220,220,220)
+      border-radius: 5px
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host {
+          line-height: 0 !important;
+          {% if is_state('switch.distillator_alisa_rtttl', 'off') %}
+          color: grey; border: 1px solid black;
+          {% else %}
+          color: orange; border: 1px solid red;
+          {% endif %}
+        }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+    tap_action:
+      action: call-service
+      service: switch.toggle
+      service_data:
+        entity_id: switch.distillator_alisa_rtttl
+  - type: state-label
+    entity: input_text.autopower
+    style:
+      top: 13%
+      left: 98%
+      text-transform: uppercase
+      font-size: 16px
+      transform: translate(-100%,0%)
+      background: rgb(220,220,220)
+      border-radius: 5px
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host {
+          line-height: 0 !important;
+          {% if is_state('switch.distillator_autopower', 'off') %}
+          color: grey; border: 1px solid black;
+          {% else %}
+          color: orange; border: 1px solid red;
+          {% endif %}
+        }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+    tap_action:
+      action: call-service
+      service: switch.toggle
+      service_data:
+        entity_id: switch.distillator_autopower
+  - type: state-label
+    entity: input_text.atm
+    style:
+      top: 16%
+      left: 98%
+      text-transform: uppercase
+      font-size: 16px
+      transform: translate(-100%,0%)
+      background: rgb(220,220,220)
+      border-radius: 5px
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host {
+          line-height: 0 !important;
+          {% if is_state('switch.distillator_atm_manual_auto', 'off') %}
+          color: grey; border: 1px solid black;
+          {% else %}
+          color: orange; border: 1px solid red;
+          {% endif %}
+        }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+    tap_action:
+      action: call-service
+      service: switch.toggle
+      service_data:
+        entity_id: switch.distillator_atm_manual_auto
+  - type: state-label
+    entity: input_text.razgon
+    style:
+      top: 19%
+      left: 98%
+      text-transform: uppercase
+      font-size: 16px
+      transform: translate(-100%,0%)
+      background: rgb(220,220,220)
+      border-radius: 5px
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host {
+          line-height: 0 !important;
+          {% if is_state('switch.distillator_razgon', 'off') %}
+          color: grey; border: 1px solid black;
+          {% else %}
+          color: orange; border: 1px solid red;
+          {% endif %}
+        }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+    tap_action:
+      action: call-service
+      service: switch.toggle
+      service_data:
+        entity_id: switch.distillator_razgon
+  - type: state-label
+    entity: input_text.golovy_on_off
+    style:
+      top: 22%
+      left: 98%
+      text-transform: uppercase
+      font-size: 16px
+      transform: translate(-100%,0%)
+      background: rgb(220,220,220)
+      border-radius: 5px
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host {
+          line-height: 0 !important;
+          {% if is_state('switch.distillator_golova_yes_no', 'off') %}
+          color: grey; border: 1px solid black;
+          {% else %}
+          color: orange; border: 1px solid red;
+          {% endif %}
+        }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+    tap_action:
+      action: call-service
+      service: switch.toggle
+      service_data:
+        entity_id: switch.distillator_golova_yes_no
+  - type: state-label
+    entity: input_text.cc_braga
+    style:
+      top: 25%
+      left: 98%
+      text-transform: uppercase
+      font-size: 16px
+      transform: translate(-100%,0%)
+      background: rgb(220,220,220)
+      border-radius: 5px
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host {
+          line-height: 0 !important;
+          {% if is_state('switch.distillator_mode_cc_braga', 'off') %}
+          color: grey; border: 1px solid black;
+          {% else %}
+          color: orange; border: 1px solid red;
+          {% endif %}
+        }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+    tap_action:
+      action: call-service
+      service: switch.toggle
+      service_data:
+        entity_id: switch.distillator_mode_cc_braga
+  - type: state-label
+    entity: input_text.cooling
+    style:
+      top: 28%
+      left: 98%
+      text-transform: uppercase
+      font-size: 16px
+      transform: translate(-100%,0%)
+      background: rgb(220,220,220)
+      border-radius: 5px
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host {
+          line-height: 0 !important;
+          {% if is_state('switch.distillator_cooling', 'off') %}
+          color: grey; border: 1px solid black;
+          {% else %}
+          color: orange; border: 1px solid red;
+          {% endif %}
+        }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+    tap_action:
+      action: call-service
+      service: switch.toggle
+      service_data:
+        entity_id: switch.distillator_cooling
+  - type: state-label
+    entity: input_text.automode
+    style:
+      top: 31%
+      left: 98%
+      text-transform: uppercase
+      font-size: 16px
+      transform: translate(-100%,0%)
+      background: rgb(220,220,220)
+      border-radius: 5px
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host {
+          line-height: 0 !important;
+          {% if is_state('switch.distillator_auto_manual', 'off') %}
+          color: grey; border: 1px solid black;
+          {% else %}
+          color: orange; border: 1px solid red;
+          {% endif %}
+        }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+    tap_action:
+      action: call-service
+      service: switch.toggle
+      service_data:
+        entity_id: switch.distillator_auto_manual
+  - type: state-label
+    entity: input_text.hvost
+    style:
+      top: 34%
+      left: 98%
+      text-transform: uppercase
+      font-size: 16px
+      transform: translate(-100%,0%)
+      background: rgb(220,220,220)
+      border-radius: 5px
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host {
+          line-height: 0 !important;
+          {% if is_state('switch.distillator_hvost_separately', 'off') %}
+          color: grey; border: 1px solid black;
+          {% else %}
+          color: orange; border: 1px solid red;
+          {% endif %}
+        }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+    tap_action:
+      action: call-service
+      service: switch.toggle
+      service_data:
+        entity_id: switch.distillator_hvost_separately
+  - type: state-label
+    entity: input_text.instruction
+    style:
+      top: 37%
+      left: 98%
+      text-transform: uppercase
+      font-size: 16px
+      transform: translate(-100%,0%)
+      background: rgb(220,220,220)
+      border-radius: 5px
+      opacity: 0.7
+    card_mod:
+      style: |
+        :host {
+          line-height: 0 !important;
+          {% if is_state('switch.distillator_instruction', 'off') %}
+          color: grey; border: 1px solid black;
+          {% else %}
+          color: orange; border: 1px solid red;
+          {% endif %}
+        }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+    tap_action:
+      action: call-service
+      service: switch.toggle
+      service_data:
+        entity_id: switch.distillator_instruction
+  - type: state-label
+    entity: number.distillator_power
+    prefix: 'Рабочая мощность '
+    style:
+      font-size: 16px
+      top: 93%
+      left: 2%
+      color: darkred
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      opacity: 0.7
+      transform: translate(0,0)
+    card_mod:
+      style: |
+        :host { line-height: 0 !important; }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+  - type: state-label
+    entity: number.distillator_power_ten
+    prefix: 'МОЩНОСТЬ ТЕНА '
+    style:
+      font-size: 16px
+      top: 96%
+      left: 2%
+      color: darkred
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      opacity: 0.7
+      transform: translate(0,0)
+    card_mod:
+      style: |
+        :host { line-height: 0 !important; }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+  - type: state-label
+    entity: number.distillator_water_work
+    prefix: 'ВОДА ЦЕЛЬ '
+    style:
+      font-size: 16px
+      top: 76%
+      left: 71%
+      color: darkred
+      background: rgb(220,220,220)
+      border: 1px solid black
+      border-radius: 5px
+      opacity: 0.7
+      transform: translate(0%,0%)
+    card_mod:
+      style: |
+        :host { line-height: 0 !important; }
+        @media (max-width: 600px) {
+          :host { font-size: 10px !important; }
+        }
+  - type: state-label
+    entity: number.d
