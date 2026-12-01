@@ -8,6 +8,10 @@
 </p>
 ![ESPHome](https://img.shields.io/badge/ESPHome-compatible-brightgreen?logo=esphome&logoColor=white)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-integrated-blue?logo=home-assistant&logoColor=white)
+
+[![ESPHome](https://img.shields.io/badge/ESPHome-compatible-brightgreen?logo=esphome&logoColor=white)](https://esphome.io/)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-integrated-blue?logo=home-assistant&logoColor=white)](https://www.home-assistant.io/)
+
 # Rectificator V1 — умный контроллер ректификационной колонны на ESPHome
 
 Автоматизированный контроллер для **ректификации и дистилляции** спирта-сырца и браги на базе ESP32 и ESPHome.
