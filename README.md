@@ -1,20 +1,18 @@
-![ESPHome Logo](images/esphome-icon.png) ![Home Assistant Logo](images/ha-icon.png)
-![внешний вид](images/rectificator-v1.jpg)
 <p align="center">
-    <img alt="Static Badge" src="https://img.shields.io/badge/made%20by-ParusSmartHome-blue">
-    <img alt="Static Badge" src="https://img.shields.io/badge/version-v2.0%20Beta-green">
-    <img alt="Static Badge" src="https://img.shields.io/badge/esphome min version-2026.9.1-red">
-    <img alt="Static Badge" src="https://img.shields.io/badge/license-GNU GPLv3-orange">
-</p>
-
-<p align="center">
-  <img src="images/esphome-icon.png" alt="ESPHome Logo" width="70">
+  <img src="images/esphome-icon.png" alt="ESPHome Logo" width="80">
   &nbsp;&nbsp;&nbsp;&nbsp;
   <img src="images/ha-icon.png" alt="Home Assistant Logo" width="70">
 </p>
 
 <p align="center">
   <img src="images/rectificator-v1.jpg" alt="Внешний вид" width="500">
+</p>
+
+<p align="center">
+    <img alt="Static Badge" src="https://img.shields.io/badge/made%20by-ParusSmartHome-blue">
+    <img alt="Static Badge" src="https://img.shields.io/badge/version-v2.0%20Beta-green">
+    <img alt="Static Badge" src="https://img.shields.io/badge/esphome min version-2026.9.1-red">
+    <img alt="Static Badge" src="https://img.shields.io/badge/license-GNU GPLv3-orange">
 </p>
 
 # Rectificator V1 — умный контроллер ректификационной колонны на ESPHome
